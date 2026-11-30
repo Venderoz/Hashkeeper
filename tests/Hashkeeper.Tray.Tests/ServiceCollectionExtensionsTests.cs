@@ -1,5 +1,7 @@
 using System.IO;
 using Hashkeeper.Tray.Services;
+using Hashkeeper.Tray.Services.Hotkeys;
+using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
@@ -60,6 +62,28 @@ public class ServiceCollectionExtensionsTests
         Assert.Same(provider.GetRequiredService<IVaultSession>(), provider.GetRequiredService<IVaultSession>());
         Assert.NotSame(provider.GetRequiredService<UnlockViewModel>(), provider.GetRequiredService<UnlockViewModel>());
         Assert.NotSame(provider.GetRequiredService<CreateVaultViewModel>(), provider.GetRequiredService<CreateVaultViewModel>());
+    }
+
+    [Fact]
+    public void AddTrayServices_RegistersWin32GlobalHotkey_AsSingleton()
+    {
+        using var provider = BuildProvider();
+
+        var hotkey = provider.GetRequiredService<IGlobalHotkey>();
+
+        Assert.IsType<Win32GlobalHotkey>(hotkey);
+        Assert.Same(hotkey, provider.GetRequiredService<IGlobalHotkey>());
+        Assert.Null(hotkey.Registered);
+    }
+
+    [Fact]
+    public void AddTrayServices_SearchBarServiceIsSingleton_ViewModelIsTransient()
+    {
+        using var provider = BuildProvider();
+
+        Assert.IsType<WpfSearchBarWindowService>(provider.GetRequiredService<ISearchBarWindowService>());
+        Assert.Same(provider.GetRequiredService<ISearchBarWindowService>(), provider.GetRequiredService<ISearchBarWindowService>());
+        Assert.NotSame(provider.GetRequiredService<SearchBarViewModel>(), provider.GetRequiredService<SearchBarViewModel>());
     }
 
     // Regression: exiting while unlocked locked the vault during disposal, and the tray view model then
