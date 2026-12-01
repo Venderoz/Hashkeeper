@@ -24,6 +24,7 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
     private long _generation;
     private bool _isReady;
     private bool _disposed;
+    private Task? _buildTask;
 
     public SearchIndexService(ILocalVaultStore store, IVaultSession session)
     {
@@ -52,18 +53,17 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
     }
 
     /// <inheritdoc />
+
     public void EnsureBuildStarted()
     {
-        CancellationTokenSource cancellation;
-        TaskCompletionSource<bool> readySignal;
-        long generation;
-
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            if (!_session.IsUnlocked || _isReady ||
-                _buildCancellation is not null || _readySignal is not null)
+            if (!_session.IsUnlocked ||
+                _isReady ||
+                _buildCancellation is not null ||
+                _readySignal is not null)
             {
                 return;
             }
@@ -72,19 +72,25 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
             _buildError = null;
             _isReady = false;
 
-            generation = ++_generation;
-            cancellation = new CancellationTokenSource();
-            readySignal = new TaskCompletionSource<bool>(
+            var generation = ++_generation;
+
+            var cancellation = new CancellationTokenSource();
+
+            var readySignal = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
 
             _buildCancellation = cancellation;
             _readySignal = readySignal;
-        }
 
-        // Never block the thread that handled LockStateChanged (unlock may happen
-        // on a worker thread, but the service must not depend on that detail).
-        _ = BuildIndexAsync(generation, cancellation, readySignal);
+            // Keep a reference to the background task.
+            // Dispose() will use it to wait for indexing to finish.
+            _buildTask = BuildIndexAsync(
+                generation,
+                cancellation,
+                readySignal);
+        }
     }
+
 
     /// <inheritdoc />
     public async Task EnsureReadyAsync(CancellationToken cancellationToken = default)
@@ -244,11 +250,10 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
                 if (ReferenceEquals(_buildCancellation, cancellation))
                 {
                     _buildCancellation = null;
+                    _buildTask = null;
                 }
             }
 
-            // Use a successful signal and store any error separately. This avoids
-            // an unobserved faulted Task if the popup is not opened after unlock.
             readySignal.TrySetResult(true);
             cancellation.Dispose();
         }
@@ -310,10 +315,12 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
             .ToArray();
     }
 
+
     private void ClearIndex()
     {
         CancellationTokenSource? cancellation;
         TaskCompletionSource<bool>? readySignal;
+        Task? buildTask;
 
         lock (_gate)
         {
@@ -323,6 +330,7 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
             }
 
             ++_generation;
+
             _entries = Array.Empty<SearchBarEntry>();
             _buildError = null;
             _isReady = false;
@@ -330,15 +338,19 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
             cancellation = _buildCancellation;
             _buildCancellation = null;
 
+            buildTask = _buildTask;
+            _buildTask = null;
+
             readySignal = _readySignal;
             _readySignal = null;
         }
 
-        // Signal waiting SearchBar initialization; EnsureReadyAsync will then
-        // notice that the session is locked and fail closed.
         readySignal?.TrySetResult(true);
-        cancellation?.Cancel();
+
+        CancelAndWaitForBuild(cancellation, buildTask);
     }
+
+
 
     public void Dispose()
     {
@@ -346,6 +358,7 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
 
         CancellationTokenSource? cancellation;
         TaskCompletionSource<bool>? readySignal;
+        Task? buildTask;
 
         lock (_gate)
         {
@@ -356,6 +369,7 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
 
             _disposed = true;
             ++_generation;
+
             _entries = Array.Empty<SearchBarEntry>();
             _buildError = null;
             _isReady = false;
@@ -363,11 +377,43 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
             cancellation = _buildCancellation;
             _buildCancellation = null;
 
+            buildTask = _buildTask;
+            _buildTask = null;
+
             readySignal = _readySignal;
             _readySignal = null;
         }
 
         readySignal?.TrySetResult(true);
-        cancellation?.Cancel();
+
+        // Cancel indexing and wait until all SQLite operations finish.
+        CancelAndWaitForBuild(cancellation, buildTask);
     }
+
+    private static void CancelAndWaitForBuild(
+    CancellationTokenSource? cancellation,
+    Task? buildTask)
+    {
+        if (cancellation is not null)
+        {
+            try
+            {
+                cancellation.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The background task may have already disposed
+                // its CancellationTokenSource.
+            }
+        }
+
+        if (buildTask is null)
+        {
+            return;
+        }
+
+        // Wait until the background indexing task finishes.
+        buildTask.GetAwaiter().GetResult();
+    }
+
 }

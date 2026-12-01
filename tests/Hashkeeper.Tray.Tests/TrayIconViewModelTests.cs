@@ -6,6 +6,7 @@ public class TrayIconViewModelTests
 {
     private readonly FakeShutdownService _shutdown = new();
     private readonly FakeVaultWindowService _windows = new();
+    private readonly FakeSearchIndexService _searchIndex = new();
 
     [Fact]
     public void ExitCommand_ShutsTheAppDown()
@@ -81,5 +82,5 @@ public class TrayIconViewModelTests
         Assert.Equal(0, changes);
     }
 
-    private TrayIconViewModel NewViewModel(FakeVaultSession session) => new(_shutdown, session, _windows);
+    private TrayIconViewModel NewViewModel(FakeVaultSession session) => new(_shutdown, session, _windows, _searchIndex);
 }
