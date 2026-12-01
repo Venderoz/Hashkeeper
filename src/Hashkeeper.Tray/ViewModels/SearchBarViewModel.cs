@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Hashkeeper.Tray.Models;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Search;
+using System.Runtime.InteropServices;
 
 namespace Hashkeeper.Tray.ViewModels;
 
@@ -239,6 +240,11 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
                 ? "Hasło skopiowano. Schowek zostanie wyczyszczony po 15 sekundach."
                 : "Login skopiowano. Schowek zostanie wyczyszczony po 15 sekundach.";
         }
+        catch (InvalidOperationException ex)
+            when (ex.InnerException is ExternalException)
+        {
+            ErrorMessage = "Schowek jest zajęty przez inną aplikację. Spróbuj ponownie.";
+        }
         catch (Exception)
         {
             ErrorMessage = isPassword
@@ -255,7 +261,17 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         }
 
         _isDisposed = true;
+        Interlocked.Increment(ref _searchVersion);
         _searchCancellation?.Cancel();
+
+        // Drop the view's references to indexed display metadata when the vault locks.
+        FilteredEntries.Clear();
+        SearchText = string.Empty;
+        HasSearchResults = false;
+        HasEntries = false;
+        StatusMessage = null;
+        ErrorMessage = null;
+
         // The active search task disposes its own CancellationTokenSource in its finally block.
     }
 }

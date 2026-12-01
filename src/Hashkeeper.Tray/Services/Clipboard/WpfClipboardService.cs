@@ -1,3 +1,4 @@
+
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
@@ -6,24 +7,37 @@ using WpfClipboard = System.Windows.Clipboard;
 namespace Hashkeeper.Tray.Services.Clipboard;
 
 /// <summary>
-/// WPF clipboard implementation. It clears copied text after 15 seconds,
-/// but only if the clipboard has not been changed since this service copied it.
-/// All clipboard calls are marshalled to the WPF dispatcher (STA thread).
+/// WPF clipboard implementation.
+/// Clears copied text after 15 seconds, provided that
+/// another application has not changed the clipboard.
 /// </summary>
 public sealed class WpfClipboardService : IClipboardService
 {
-    private static readonly TimeSpan DefaultClearDelay = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan DefaultClearDelay =
+        TimeSpan.FromSeconds(15);
+
+    private const int MaxClipboardAttempts = 10;
+
+    private const int ClipboardBusyHResult =
+        unchecked((int)0x800401D0);
+
     private readonly Dispatcher _dispatcher;
     private readonly TimeSpan _clearDelay;
 
     public WpfClipboardService()
-        : this(Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher, DefaultClearDelay)
+        : this(
+            Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher,
+            DefaultClearDelay)
     {
     }
 
-    public WpfClipboardService(Dispatcher dispatcher, TimeSpan? clearDelay = null)
+    public WpfClipboardService(
+        Dispatcher dispatcher,
+        TimeSpan? clearDelay = null)
     {
-        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _dispatcher = dispatcher
+            ?? throw new ArgumentNullException(nameof(dispatcher));
+
         _clearDelay = clearDelay ?? DefaultClearDelay;
 
         if (_clearDelay < TimeSpan.Zero)
@@ -38,68 +52,100 @@ public sealed class WpfClipboardService : IClipboardService
     {
         ArgumentException.ThrowIfNullOrEmpty(text);
 
-        uint sequenceNumber = 0;
-        var copied = false;
+        // Clipboard access must happen on the WPF STA dispatcher.
+        var sequenceNumber = await InvokeClipboardWithRetryAsync(
+            () =>
+            {
+                WpfClipboard.SetText(
+                    text,
+                    TextDataFormat.UnicodeText);
 
-        // The clipboard may briefly be locked by another process. Retry a few times.
-        for (var attempt = 0; attempt < 5; attempt++)
+                return GetClipboardSequenceNumber();
+            },
+            cancellationToken);
+
+        // Schedule clipboard cleanup after successful copying.
+        _ = ClearClipboardAfterDelayAsync(sequenceNumber);
+    }
+
+    /// <summary>
+    /// Executes a clipboard operation with retries when Windows
+    /// reports that the clipboard is currently unavailable.
+    /// </summary>
+    private async Task<T> InvokeClipboardWithRetryAsync<T>(
+        Func<T> operation,
+        CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < MaxClipboardAttempts; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             try
             {
-                sequenceNumber = await _dispatcher.InvokeAsync(
-                    () =>
-                    {
-                        WpfClipboard.SetText(text, TextDataFormat.UnicodeText);
-                        return GetClipboardSequenceNumber();
-                    },
+                return await _dispatcher.InvokeAsync(
+                    operation,
                     DispatcherPriority.Send,
                     cancellationToken).Task.ConfigureAwait(false);
-
-                copied = true;
-                break;
             }
-            catch (ExternalException) when (attempt < 4)
+            catch (ExternalException ex)
+                when (ex.ErrorCode == ClipboardBusyHResult)
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(60), cancellationToken)
-                    .ConfigureAwait(false);
+                if (attempt == MaxClipboardAttempts - 1)
+                {
+                    throw new InvalidOperationException(
+                        "Windows clipboard is currently occupied " +
+                        "by another application. Please try again.",
+                        ex);
+                }
+
+                // Gradually increase the delay between attempts.
+                var delayMilliseconds = Math.Min(
+                    50 * (attempt + 1),
+                    250);
+
+                await Task.Delay(
+                    TimeSpan.FromMilliseconds(delayMilliseconds),
+                    cancellationToken).ConfigureAwait(false);
             }
         }
 
-        if (!copied)
-        {
-            throw new InvalidOperationException("Nie udało się skopiować danych do schowka.");
-        }
-
-        // Fire-and-forget by design; errors during delayed cleanup must not crash the app.
-        _ = ClearClipboardAfterDelayAsync(sequenceNumber);
+        throw new InvalidOperationException(
+            "Unable to access the Windows clipboard.");
     }
 
-    private async Task ClearClipboardAfterDelayAsync(uint expectedSequenceNumber)
+    /// <summary>
+    /// Clears the clipboard after the configured delay,
+    /// but only if its contents have not changed.
+    /// </summary>
+    private async Task ClearClipboardAfterDelayAsync(
+        uint expectedSequenceNumber)
     {
         try
         {
             await Task.Delay(_clearDelay).ConfigureAwait(false);
 
-            await _dispatcher.InvokeAsync(
+            await InvokeClipboardWithRetryAsync(
                 () =>
                 {
-                    // Do not erase content copied by the user or another application afterwards.
+                    // Do not remove content copied by another application.
                     if (GetClipboardSequenceNumber() == expectedSequenceNumber)
                     {
                         WpfClipboard.Clear();
                     }
+
+                    return true;
                 },
-                DispatcherPriority.Background).Task.ConfigureAwait(false);
+                CancellationToken.None).ConfigureAwait(false);
         }
-        catch (Exception) when (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished)
+        catch (Exception) when (
+            _dispatcher.HasShutdownStarted ||
+            _dispatcher.HasShutdownFinished)
         {
-            // The application is exiting; there is no dispatcher left to clear the clipboard.
+            // Application is shutting down.
         }
-        catch (ExternalException)
+        catch (Exception)
         {
-            // Clipboard cleanup is best-effort if another process currently owns the clipboard.
+            // Clipboard cleanup is best-effort.
         }
     }
 
