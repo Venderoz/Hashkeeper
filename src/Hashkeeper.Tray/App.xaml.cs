@@ -1,5 +1,8 @@
 ﻿using System.Windows;
 using H.NotifyIcon;
+using H.NotifyIcon.Core;
+using Hashkeeper.Tray.Services.Hotkeys;
+using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,11 +32,31 @@ public partial class App : Application
         _trayIcon.DataContext = _host.Services.GetRequiredService<TrayIconViewModel>();
 
         // The icon is defined as a resource, not in a window, so it has to be created explicitly.
-        // Efficiency mode stays off so the app reacts immediately to the tray menu and, later, the hotkey.
+        // Efficiency mode stays off so the app reacts immediately to the tray menu and the hotkey.
         _trayIcon.ForceCreate(false);
+
+        RegisterSearchBarHotkey(_host.Services, _trayIcon);
 
         // First run: create the vault. Otherwise: ask for the Master Password right away.
         _host.Services.GetRequiredService<IVaultWindowService>().ShowCreateOrUnlock();
+    }
+
+    /// <summary>Opens and closes the search bar with the global hotkey (HK-19).</summary>
+    private static void RegisterSearchBarHotkey(IServiceProvider services, TaskbarIcon trayIcon)
+    {
+        var hotkey = services.GetRequiredService<IGlobalHotkey>();
+        var searchBar = services.GetRequiredService<ISearchBarWindowService>();
+        hotkey.Pressed += (_, _) => searchBar.Toggle();
+
+        var gesture = HotkeyGesture.Default;
+        if (!hotkey.TryRegister(gesture))
+        {
+            // Another app already uses the combination; the rest of Hashkeeper keeps working.
+            trayIcon.ShowNotification(
+                "Hashkeeper",
+                $"{gesture} is already used by another app, so it cannot open the search bar.",
+                NotificationIcon.Warning);
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

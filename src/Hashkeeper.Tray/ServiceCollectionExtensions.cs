@@ -1,4 +1,6 @@
 using Hashkeeper.Tray.Services;
+using Hashkeeper.Tray.Services.Hotkeys;
+using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
@@ -27,14 +29,22 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IVaultSession, VaultSession>();
         services.AddSingleton<IVaultWindowService, WpfVaultWindowService>();
 
+        // Owns the hotkey's hidden message window; the container disposes it on shutdown, which unregisters the hotkey.
+        services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
+        services.AddSingleton<ISearchBarWindowService, WpfSearchBarWindowService>();
+
         // View models
         services.AddSingleton<TrayIconViewModel>();
         services.AddTransient<CreateVaultViewModel>();
         services.AddTransient<UnlockViewModel>();
+        services.AddTransient<SearchBarViewModel>();
 
         // Windows: a new instance every time one is opened
         services.AddTransient<CreateVaultWindow>();
         services.AddTransient<UnlockWindow>();
+
+        // The search bar service keeps one instance and hides it instead of closing it.
+        services.AddTransient<SearchBarWindow>();
 
         return services;
     }
