@@ -1,4 +1,6 @@
 using Hashkeeper.Tray.Services;
+using Hashkeeper.Tray.Services.Clipboard;
+using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
@@ -17,24 +19,33 @@ public static class ServiceCollectionExtensions
     /// </param>
     public static IServiceCollection AddTrayServices(this IServiceCollection services, string? vaultFilePath = null)
     {
-        var vaultPath = string.IsNullOrWhiteSpace(vaultFilePath) ? LocalVaultStore.DefaultFilePath : vaultFilePath;
+        ArgumentNullException.ThrowIfNull(services);
 
-        // Services
+        var vaultPath = string.IsNullOrWhiteSpace(vaultFilePath)
+            ? LocalVaultStore.DefaultFilePath
+            : vaultFilePath;
+
+        // Core services
         services.AddSingleton<IShutdownService, WpfShutdownService>();
         services.AddSingleton<ILocalVaultStore>(_ => new LocalVaultStore(vaultPath));
-
-        // Holds the Vault Key while unlocked; the container disposes it on shutdown, which clears the key.
         services.AddSingleton<IVaultSession, VaultSession>();
         services.AddSingleton<IVaultWindowService, WpfVaultWindowService>();
+
+        // Search and clipboard services
+        services.AddSingleton<ISearchIndexService, SearchIndexService>();
+        services.AddSingleton<ISearchBarVaultService, SearchBarVaultService>();
+        services.AddSingleton<IClipboardService, WpfClipboardService>();
 
         // View models
         services.AddSingleton<TrayIconViewModel>();
         services.AddTransient<CreateVaultViewModel>();
         services.AddTransient<UnlockViewModel>();
+        services.AddTransient<SearchBarViewModel>();
 
-        // Windows: a new instance every time one is opened
+        // Windows
         services.AddTransient<CreateVaultWindow>();
         services.AddTransient<UnlockWindow>();
+        services.AddTransient<SearchBarWindow>();
 
         return services;
     }
