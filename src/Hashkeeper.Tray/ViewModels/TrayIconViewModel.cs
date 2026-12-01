@@ -39,7 +39,10 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
     /// <summary>Menu text for opening the vault: create it on first run, otherwise unlock it.</summary>
     public string OpenVaultHeader => _session.VaultExists ? "Unlock vault…" : "Create vault…";
 
-    /// <summary>Shows the create or unlock window (also bound to a left click on the icon).</summary>
+    /// <summary>
+    /// Opens SearchBar when the vault is unlocked,
+    /// otherwise opens the create or unlock window.
+    /// </summary>
     [RelayCommand]
     private void OpenVault() => _windows.ShowCreateOrUnlock();
 

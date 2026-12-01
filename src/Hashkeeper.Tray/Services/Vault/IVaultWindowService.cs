@@ -9,4 +9,9 @@ public interface IVaultWindowService
     /// Does nothing if the vault is already unlocked; brings an already open window to the front.
     /// </summary>
     void ShowCreateOrUnlock();
+
+    /// <summary>
+    /// Permanently closes application windows before shutdown.
+    /// </summary>
+    void CloseForShutdown();
 }
