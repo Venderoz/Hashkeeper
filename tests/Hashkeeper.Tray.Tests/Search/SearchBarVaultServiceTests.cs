@@ -46,36 +46,46 @@ public sealed class SearchBarVaultServiceTests
     public async Task GetLoginDecryptsAndReturnsOnlyLoginValue()
     {
         var unrelatedPassword = CreateTestPassword();
+        var unrelatedLogin = CreateTestPassword();
         using var session = FakeVaultSession.CreateUnlocked();
         var store = new FakeLocalVaultStore();
         var entry = FakeCredentialFactory.CreateEncryptedEntry(
             session,
             "GitHub",
             "https://github.com",
-            login: "developer@example.test",
+            login: unrelatedLogin,
             password: unrelatedPassword);
         store.SaveEntry(entry);
         var sut = new SearchBarVaultService(store, session, new FakeSearchIndexService());
 
         var login = await sut.GetLoginAsync(entry.Id.ToString("D"));
 
-        Assert.Equal("developer@example.test", login);
+        Assert.Equal(unrelatedLogin, login);
     }
 
     [Fact]
     public async Task GetPasswordDecryptsAndReturnsOnlyPasswordValue()
     {
-        var expectedPassword = CreateTestPassword();
         using var session = FakeVaultSession.CreateUnlocked();
+
         var store = new FakeLocalVaultStore();
+
+        var expectedPassword = CreateTestPassword();
+        var expectedLogin = CreateTestPassword();
+
         var entry = FakeCredentialFactory.CreateEncryptedEntry(
             session,
             "GitHub",
             "https://github.com",
-            login: "developer@example.test",
+            login: expectedLogin,
             password: expectedPassword);
+
         store.SaveEntry(entry);
-        var sut = new SearchBarVaultService(store, session, new FakeSearchIndexService());
+
+        var sut = new SearchBarVaultService(
+            store,
+            session,
+            new FakeSearchIndexService());
 
         var password = await sut.GetPasswordAsync(entry.Id.ToString("D"));
 

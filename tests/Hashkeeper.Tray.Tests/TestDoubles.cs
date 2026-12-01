@@ -360,7 +360,7 @@ internal sealed class FakeSearchBarVaultService : ISearchBarVaultService
 
     public string? LoginValue { get; set; } = "demo@example.test";
 
-    public string? PasswordValue { get; set; } = null;
+    public string? PasswordValue { get; set; } = $"test-{Guid.NewGuid():N}";
 
     public Exception? HasEntriesException { get; set; }
 
