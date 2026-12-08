@@ -115,7 +115,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         }
         catch (Exception)
         {
-            ErrorMessage = "Nie udało się odczytać wpisów z odblokowanego sejfu.";
+            ErrorMessage = "The entries could not be read from the vault.";
             FilteredEntries.Clear();
             HasSearchResults = false;
         }
@@ -154,7 +154,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         {
             if (!cancellation.IsCancellationRequested)
             {
-                ErrorMessage = "Wystąpił błąd podczas wyszukiwania wpisów.";
+                ErrorMessage = "Searching the entries failed.";
             }
         }
         finally
@@ -229,27 +229,27 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
             if (string.IsNullOrEmpty(value))
             {
                 StatusMessage = isPassword
-                    ? "Ten wpis nie zawiera hasła."
-                    : "Ten wpis nie zawiera loginu.";
+                    ? "This entry has no password."
+                    : "This entry has no login.";
                 return;
             }
 
             await _clipboardService.CopySensitiveTextAsync(value);
 
             StatusMessage = isPassword
-                ? "Hasło skopiowano. Schowek zostanie wyczyszczony po 15 sekundach."
-                : "Login skopiowano. Schowek zostanie wyczyszczony po 15 sekundach.";
+                ? "Password copied. The clipboard will be cleared in 15 seconds."
+                : "Login copied. The clipboard will be cleared in 15 seconds.";
         }
         catch (InvalidOperationException ex)
             when (ex.InnerException is ExternalException)
         {
-            ErrorMessage = "Schowek jest zajęty przez inną aplikację. Spróbuj ponownie.";
+            ErrorMessage = "The clipboard is in use by another app. Try again.";
         }
         catch (Exception)
         {
             ErrorMessage = isPassword
-                ? "Nie udało się skopiować hasła. Sprawdź, czy sejf jest odblokowany."
-                : "Nie udało się skopiować loginu. Sprawdź, czy sejf jest odblokowany.";
+                ? "The password could not be copied. Check that the vault is unlocked."
+                : "The login could not be copied. Check that the vault is unlocked.";
         }
     }
 

@@ -91,7 +91,7 @@ public sealed class SearchBarViewModelTests
         Assert.Equal(0, vault.GetPasswordCalls);
         Assert.Equal("developer@example.test", clipboard.LastCopiedText);
         Assert.Equal(1, clipboard.CopyCalls);
-        Assert.Contains("Login skopiowano", sut.StatusMessage);
+        Assert.Contains("Login copied", sut.StatusMessage);
         Assert.Null(sut.ErrorMessage);
     }
 
@@ -114,7 +114,7 @@ public sealed class SearchBarViewModelTests
         Assert.Equal(1, vault.GetPasswordCalls);
         Assert.Equal("Demo-Password-123!", clipboard.LastCopiedText);
         Assert.Equal(1, clipboard.CopyCalls);
-        Assert.Contains("Hasło skopiowano", sut.StatusMessage);
+        Assert.Contains("Password copied", sut.StatusMessage);
         Assert.Null(sut.ErrorMessage);
     }
 
@@ -134,7 +134,7 @@ public sealed class SearchBarViewModelTests
         await sut.CopyPasswordCommand.ExecuteAsync(entry);
 
         Assert.Equal(0, clipboard.CopyCalls);
-        Assert.Equal("Ten wpis nie zawiera hasła.", sut.StatusMessage);
+        Assert.Equal("This entry has no password.", sut.StatusMessage);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class SearchBarViewModelTests
 
         await sut.CopyPasswordCommand.ExecuteAsync(entry);
 
-        Assert.Contains("Nie udało się skopiować hasła", sut.ErrorMessage);
+        Assert.Contains("The password could not be copied", sut.ErrorMessage);
         Assert.Null(sut.StatusMessage);
     }
 
@@ -167,7 +167,7 @@ public sealed class SearchBarViewModelTests
         await sut.InitializeAsync();
 
         Assert.Equal(
-            "Nie udało się odczytać wpisów z odblokowanego sejfu.",
+            "The entries could not be read from the vault.",
             sut.ErrorMessage);
         Assert.Empty(sut.FilteredEntries);
         Assert.False(sut.HasSearchResults);

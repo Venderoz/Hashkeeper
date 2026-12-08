@@ -10,6 +10,7 @@ using Hashkeeper.Tray.Models;
 using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Search;
+using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 
@@ -77,11 +78,18 @@ internal sealed class FakeVaultWindowService : IVaultWindowService
 {
     public int ShowCalls { get; private set; }
 
-    public int CloseForShutdownCalls { get; private set; }
-
     public void ShowCreateOrUnlock() => ShowCalls++;
+}
 
-    public void CloseForShutdown() => CloseForShutdownCalls++;
+internal sealed class FakeSearchBarWindowService : ISearchBarWindowService
+{
+    public int ShowCalls { get; private set; }
+
+    public int ToggleCalls { get; private set; }
+
+    public void Show() => ShowCalls++;
+
+    public void Toggle() => ToggleCalls++;
 }
 
 /// <summary>

@@ -1,6 +1,8 @@
 using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Clipboard;
+using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Search;
+using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
@@ -28,10 +30,15 @@ public static class ServiceCollectionExtensions
         // Core services
         services.AddSingleton<IShutdownService, WpfShutdownService>();
         services.AddSingleton<ILocalVaultStore>(_ => new LocalVaultStore(vaultPath));
+
+        // Holds the Vault Key while unlocked; the container disposes it on shutdown, which clears the key.
         services.AddSingleton<IVaultSession, VaultSession>();
         services.AddSingleton<IVaultWindowService, WpfVaultWindowService>();
 
-        // Search and clipboard services
+        // Search bar: the hotkey (HK-19) opens it, the search and clipboard services (HK-40, HK-41) fill it.
+        // The hotkey owns a hidden message window; disposing it on shutdown unregisters the hotkey.
+        services.AddSingleton<IGlobalHotkey, Win32GlobalHotkey>();
+        services.AddSingleton<ISearchBarWindowService, WpfSearchBarWindowService>();
         services.AddSingleton<ISearchIndexService, SearchIndexService>();
         services.AddSingleton<ISearchBarVaultService, SearchBarVaultService>();
         services.AddSingleton<IClipboardService, WpfClipboardService>();
@@ -42,7 +49,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<UnlockViewModel>();
         services.AddTransient<SearchBarViewModel>();
 
-        // Windows
+        // Windows: the create and unlock windows are new each time; the search bar service keeps
+        // one SearchBarWindow, hides it instead of closing it, and replaces it after the vault locks.
         services.AddTransient<CreateVaultWindow>();
         services.AddTransient<UnlockWindow>();
         services.AddTransient<SearchBarWindow>();

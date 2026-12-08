@@ -11,12 +11,15 @@ using Hashkeeper.Tray.Services.Vault;
 namespace Hashkeeper.Tray.Services.Search;
 
 /// <summary>
-/// Creates temporary encrypted sample credentials for Debug builds.
+/// Creates encrypted sample credentials in Debug builds, until entries can be added from the UI (HK-43).
+/// Opt-in: runs only when the environment variable <c>HASHKEEPER_SEED_SAMPLE_DATA</c> is <c>1</c>,
+/// so a Debug build never writes sample entries into a real vault by itself.
 /// Does nothing when the vault already contains active entries.
-/// Remove this file after testing.
 /// </summary>
 internal static class DebugSampleDataSeeder
 {
+    internal const string EnableVariable = "HASHKEEPER_SEED_SAMPLE_DATA";
+
     private sealed record SampleCredential(
         string Name,
         string WebsiteUrl,
@@ -50,6 +53,11 @@ internal static class DebugSampleDataSeeder
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(session);
+
+        if (Environment.GetEnvironmentVariable(EnableVariable) != "1")
+        {
+            return 0;
+        }
 
         if (!session.IsUnlocked)
         {

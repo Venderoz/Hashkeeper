@@ -1,28 +1,51 @@
 using System.Windows;
+using System.Windows.Input;
 using Hashkeeper.Tray.ViewModels;
 
 namespace Hashkeeper.Tray.Views;
 
+/// <summary>
+/// Search bar opened by the global hotkey (HK-19): a search field with matching entries and
+/// copy buttons (HK-40, HK-41). Esc or losing focus hides it.
+/// </summary>
 public partial class SearchBarWindow : Window
 {
+    private readonly SearchBarViewModel _viewModel;
+
     public SearchBarWindow(SearchBarViewModel viewModel)
     {
         InitializeComponent();
-        DataContext = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        Deactivated += (_, _) => Hide();
     }
 
-    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    /// <summary>Shows the bar with an empty field, moves the keyboard focus into it and loads the entries.</summary>
+    /// <remarks>
+    /// Called from the hotkey handler: receiving the hotkey message allows the app to take the
+    /// foreground from the application the user is currently in.
+    /// </remarks>
+    public void ShowAndFocus()
     {
-        // Place the popup in the lower-right corner of the current work area.
-        var workArea = SystemParameters.WorkArea;
-        Left = workArea.Right - ActualWidth - 16;
-        Top = workArea.Bottom - ActualHeight - 16;
+        _viewModel.SearchText = "";
+        Show();
+        Activate();
+        QueryInput.Focus();
 
-        SearchTextBox.Focus();
+        // Loads the entries the first time; later calls return at once. Errors end up in ErrorMessage.
+        _ = _viewModel.InitializeAsync();
+    }
 
-        if (DataContext is SearchBarViewModel viewModel)
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
         {
-            await viewModel.InitializeAsync();
+            Hide();
+            e.Handled = true;
+            return;
         }
+
+        base.OnPreviewKeyDown(e);
     }
 }
