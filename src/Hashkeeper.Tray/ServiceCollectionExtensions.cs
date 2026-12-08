@@ -1,5 +1,6 @@
 using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Clipboard;
+using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
@@ -34,6 +35,10 @@ public static class ServiceCollectionExtensions
         // Holds the Vault Key while unlocked; the container disposes it on shutdown, which clears the key.
         services.AddSingleton<IVaultSession, VaultSession>();
         services.AddSingleton<IVaultWindowService, WpfVaultWindowService>();
+
+        // Entries (HK-39): the only place that encrypts, decrypts and parses entries.
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IVaultEntryService, VaultEntryService>();
 
         // Search bar: the hotkey (HK-19) opens it, the search and clipboard services (HK-40, HK-41) fill it.
         // The hotkey owns a hidden message window; disposing it on shutdown unregisters the hotkey.

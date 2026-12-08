@@ -1,19 +1,18 @@
 using System.Diagnostics;
-using System.Security.Cryptography;
-using Hashkeeper.Crypto;
 using Hashkeeper.Tray.Models;
-using Hashkeeper.Tray.Services.Storage;
+using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.Services.Search;
 
 /// <summary>
 /// Builds and maintains an in-memory search index for the currently unlocked vault.
-/// The index contains only entry ID, name and website URL.
+/// The index contains only entry ID, name and website URL; it is rebuilt whenever an entry is
+/// added, changed or deleted (<see cref="IVaultEntryService.EntriesChanged"/>).
 /// </summary>
 public sealed class SearchIndexService : ISearchIndexService, IDisposable
 {
-    private readonly ILocalVaultStore _store;
+    private readonly IVaultEntryService _entryService;
     private readonly IVaultSession _session;
     private readonly object _gate = new();
 
@@ -26,10 +25,11 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
     private bool _disposed;
     private Task? _buildTask;
 
-    public SearchIndexService(ILocalVaultStore store, IVaultSession session)
+    public SearchIndexService(IVaultEntryService entryService, IVaultSession session)
     {
-        _store = store ?? throw new ArgumentNullException(nameof(store));
+        _entryService = entryService ?? throw new ArgumentNullException(nameof(entryService));
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _entryService.EntriesChanged += OnEntriesChanged;
 
         // The service is created eagerly by TrayIconViewModel so it observes the
         // unlock event before the user first opens the search window.
@@ -189,6 +189,13 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
         }
     }
 
+    // A new, changed or deleted entry: drop the current index and build a fresh one.
+    private void OnEntriesChanged(object? sender, EventArgs e)
+    {
+        ClearIndex();
+        EnsureBuildStarted();
+    }
+
     private void OnLockStateChanged(object? sender, EventArgs e)
     {
         if (_session.IsUnlocked)
@@ -261,60 +268,17 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
 
     private SearchBarEntry[] BuildSnapshot(CancellationToken cancellationToken)
     {
-    #if DEBUG
-        DebugSampleDataSeeder.SeedIfEmpty(_store, _session);
-    #endif
+        cancellationToken.ThrowIfCancellationRequested();
 
-        var storedEntries = _store.LoadEntries();
-        var indexedEntries = new List<SearchBarEntry>(storedEntries.Count);
-
-        foreach (var storedEntry in storedEntries)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            // LoadEntries() normally excludes tombstones. Keep this check as a
-            // defensive safeguard for alternate ILocalVaultStore implementations.
-            if (storedEntry.IsDeleted)
-            {
-                continue;
-            }
-
-            if (!_session.IsUnlocked)
-            {
-                throw new OperationCanceledException(
-                    "The vault was locked during index construction.",
-                    cancellationToken);
-            }
-
-            byte[] plaintext = _session.WithVaultKey(vaultKey =>
-                CredentialEncryptor.Decrypt(
-                    storedEntry.EncryptedData,
-                    vaultKey,
-                    storedEntry.Id.ToString("D")));
-
-            try
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                // Only Name and WebsiteUrl are extracted. Login and Password are
-                // deliberately not materialized as strings while building the index.
-                var fields = CredentialPayloadJson.ReadSearchFields(plaintext);
-                indexedEntries.Add(new SearchBarEntry(
-                    storedEntry.Id.ToString("D"),
-                    fields.Name,
-                    fields.WebsiteUrl));
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(plaintext);
-            }
-        }
-
-        return indexedEntries
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+        // The entry service decrypts each entry, keeps only name and URL and skips unreadable entries.
+        var entries = _entryService
+            .List()
+            .Select(entry => new SearchBarEntry(entry.Id.ToString("D"), entry.Name, entry.WebsiteUrl))
             .ToArray();
-    }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        return entries;
+    }
 
     private void ClearIndex()
     {
@@ -355,6 +319,7 @@ public sealed class SearchIndexService : ISearchIndexService, IDisposable
     public void Dispose()
     {
         _session.LockStateChanged -= OnLockStateChanged;
+        _entryService.EntriesChanged -= OnEntriesChanged;
 
         CancellationTokenSource? cancellation;
         TaskCompletionSource<bool>? readySignal;
