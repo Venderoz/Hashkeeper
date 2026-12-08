@@ -296,12 +296,12 @@ The detailed layout of each project will be documented once the code exists.
 ## Roadmap
 
 **MVP – local mode**
-- [ ] Shared crypto module (C#) with tests
-- [ ] Tray: create / unlock local vault, search bar, Quick Add, clipboard clearing
-- [ ] Vault Manager: view, edit, delete entries
-- [ ] Local audit: weak & reused passwords
+- [x] Shared crypto module (C#) with tests and shared test vectors
+- [x] Tray: create / unlock local vault, search bar, Quick Add, clipboard clearing
+- [x] Vault Manager: view, edit, delete entries
+- [x] Local audit: weak & reused passwords
 - [ ] Auto-lock (inactivity, Windows lock, sleep)
-- [ ] Password generator
+- [x] Password generator
 - [ ] Encrypted export / import
 
 **Sync mode**
@@ -321,7 +321,119 @@ The detailed layout of each project will be documented once the code exists.
 
 ## Getting started
 
-_To be added once code exists._
+> The Windows Tray app works in **local mode** today. Sync, the Backend API and the Web Dashboard are not implemented yet.
+
+### Requirements
+
+- Windows 10 or 11
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) (`global.json` pins the version)
+- Optional: Docker Desktop (PostgreSQL for the future Backend API), Node.js 24.7+ (only to regenerate the crypto test vectors)
+
+### Build, test and run
+
+```bash
+git clone https://github.com/Venderoz/Hashkeeper.git
+cd Hashkeeper
+dotnet build Hashkeeper.slnx
+dotnet test Hashkeeper.slnx
+dotnet run --project src/Hashkeeper.Tray
+```
+
+The app starts in the system tray (bottom-right corner of the taskbar); it has no main window.
+
+To try things out without touching your real vault, point the app at a separate file:
+
+```bash
+dotnet run --project src/Hashkeeper.Tray -- --VaultPath=C:\temp\test-vault.db
+```
+
+---
+
+## User guide (Tray app)
+
+### First start: create your vault
+
+1. Start Hashkeeper. Because there is no vault yet, the **Create vault** window opens.
+2. Choose a **Master Password** (at least 12 characters) and type it again to confirm. The eye button shows what you typed.
+3. Click **Create vault**. Creating the vault takes a moment (the password is stretched with Argon2id).
+
+> ⚠️ **The Master Password cannot be recovered.** Hashkeeper never stores it and has no "forgot password" option. If you lose it, the vault cannot be opened.
+
+### Unlocking and locking
+
+- On every later start, the **Unlock** window asks for the Master Password. A wrong password shows *Wrong Master Password.* and the vault stays locked.
+- **Cancel** (or Esc) leaves Hashkeeper in the tray, locked. Unlock later with a left click on the tray icon or **Unlock vault…** in its menu.
+- **Lock vault** in the tray menu locks immediately: the key is cleared from memory and every window that shows entries closes. Exiting the app also locks the vault.
+- The tray icon's tooltip shows whether the vault is locked or unlocked.
+
+### Everyday use: the search bar
+
+Press **Ctrl+Shift+Space** anywhere in Windows (or left-click the tray icon). A search bar opens in the middle of the screen.
+
+1. Type a few letters of an entry's name or website, e.g. `net` for Netflix.
+2. Use **↑ / ↓** to pick a result.
+3. Press **Enter** to copy the password, or **Ctrl+Enter** to copy the login. The bar closes; paste where you need it.
+
+You can also click **Copy login** / **Copy password**, double-click a result (copies the password), or click the pencil to open the entry in the Vault Manager. **Esc** or clicking elsewhere hides the bar.
+
+If nothing matches, the bar offers **Add "…" as a new entry**; **Ctrl+N** does the same at any time.
+
+> If another app already uses Ctrl+Shift+Space, Hashkeeper shows a notification and the shortcut does not work; open the bar from the tray icon instead.
+
+### Clipboard safety
+
+- A copied password or login is **cleared from the clipboard after 15 seconds**, unless you copied something else in the meantime.
+- Copied values are **kept out of the clipboard history (Win+V)** and are not synced to other devices through the cloud clipboard.
+
+### Adding an entry: Quick Add
+
+Open it with **Add entry…** in the tray menu, **Ctrl+N** in the search bar, or **+ New entry** in the Vault Manager.
+
+- **Name** and **Password** are required; **Website**, **Login** and **Notes** (click *▸ Notes*) are optional.
+- **Generate** fills in a strong random password. The **▾** button next to it sets the length (8–64) and which characters to use (uppercase letters, digits, symbols). Look-alike characters such as `l`, `I`, `O`, `0` and `1` are never used.
+- A hint warns when the password is weak.
+- **Save** (or Enter) stores the entry; it is immediately available in the search bar.
+
+### Managing entries: Vault Manager
+
+Open it with **Open Vault Manager** in the tray menu, or with the pencil next to a search result.
+
+- **Left:** all entries, with a search box. Badges mark **weak** passwords (shorter than 12 characters or fewer than three kinds of characters) and **reused** passwords (the same password in several entries).
+- **Filters** at the top: **All**, **Weak**, **Reused**, with counts. Use them to find passwords worth changing.
+- **Right:** the selected entry. Edit any field and click **Save** (or **Ctrl+S**). **Copy** copies the login or password; **Generate** creates a new password for the entry.
+- **Delete…** asks for confirmation before the entry is removed.
+- **Esc** closes the window.
+
+### Keyboard shortcuts
+
+| Where | Keys | Action |
+|---|---|---|
+| Anywhere in Windows | **Ctrl+Shift+Space** | Open / close the search bar (unlock window while locked) |
+| Search bar | **↑ / ↓** | Select a result |
+| Search bar | **Enter** / **Ctrl+Enter** | Copy password / login and close |
+| Search bar | **Ctrl+N** | New entry (with the typed text as its name) |
+| Search bar | **Esc** | Close |
+| Quick Add, Create vault, Unlock | **Enter** / **Esc** | Save or confirm / cancel |
+| Vault Manager | **Ctrl+S** / **Esc** | Save the entry / close |
+
+### Where your data is
+
+- The vault is a single file: `%LOCALAPPDATA%\Hashkeeper\vault.db`. Entries are encrypted inside it (see [Security model](#security-model) and [`docs/crypto.md`](docs/crypto.md)); the file is useless without the Master Password.
+- **Backup:** close Hashkeeper and copy `vault.db` somewhere safe. Encrypted export / import inside the app is planned.
+- **Start over / delete the vault:** exit Hashkeeper and delete `vault.db`. The next start shows *Create vault* again. All entries in that file are lost.
+
+### Not available yet
+
+Auto-lock after inactivity or on Windows lock (HK-49, HK-50), settings such as the hotkey and timeouts (HK-51), encrypted export / import (HK-52), changing the Master Password (HK-53), deleting the vault from the app (HK-73), and everything in [sync mode](#sync-mode-opt-in).
+
+---
+
+## For developers
+
+- **Tests:** `dotnet test Hashkeeper.slnx` runs the crypto, Tray and API tests; CI runs them on every pull request.
+- **Crypto test vectors:** `node tests/crypto-vectors/generate.mjs` regenerates `tests/crypto-vectors/crypto-vectors.json` from an implementation independent of the app (see `docs/crypto.md` §13).
+- **Local database for the Backend API:** `cp .env.example .env`, then `docker compose up -d`.
+- **Conventions:** see [`CONTRIBUTING.md`](CONTRIBUTING.md) (branch names, commit messages, pull requests).
 
 ## License
 
