@@ -44,18 +44,29 @@ public static class VaultKeyWrapper
     /// <exception cref="ArgumentException">A key is not exactly 32 bytes long.</exception>
     public static byte[] Wrap(ReadOnlySpan<byte> vaultKey, ReadOnlySpan<byte> wrapKey)
     {
-        // Check if vaultKey's length is correct
-        // Only vaultKey's length is checked, because wrapKey is verified by XChaCha20Poly1305Cipher
+        EnsureVaultKeySize(vaultKey);
+        return AddVersion(XChaCha20Poly1305Cipher.Encrypt(vaultKey, wrapKey, AssociatedData));
+    }
+
+    /// <summary>Same as <see cref="Wrap"/>, but with a caller-supplied 24-byte nonce.</summary>
+    /// <remarks>Only for the deterministic test vectors (HK-17); production code must call <see cref="Wrap"/>.</remarks>
+    internal static byte[] WrapWithNonce(ReadOnlySpan<byte> vaultKey, ReadOnlySpan<byte> wrapKey, ReadOnlySpan<byte> nonce)
+    {
+        EnsureVaultKeySize(vaultKey);
+        return AddVersion(XChaCha20Poly1305Cipher.EncryptWithNonce(vaultKey, wrapKey, AssociatedData, nonce));
+    }
+
+    // Only vaultKey's length is checked here; wrapKey is verified by XChaCha20Poly1305Cipher.
+    private static void EnsureVaultKeySize(ReadOnlySpan<byte> vaultKey)
+    {
         if (vaultKey.Length != KeySize)
         {
             throw new ArgumentException($"The key must be {KeySize} bytes long.", nameof(vaultKey));
         }
+    }
 
-        var encryptedPayload = XChaCha20Poly1305Cipher.Encrypt(
-            vaultKey,
-            wrapKey,
-            AssociatedData);
-
+    private static byte[] AddVersion(byte[] encryptedPayload)
+    {
         if (encryptedPayload.Length != WrappedSize - 1)
         {
             throw new InvalidOperationException("The encrypted Vault Key payload has an unexpected length.");

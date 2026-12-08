@@ -45,13 +45,35 @@ internal static class XChaCha20Poly1305Cipher
         ReadOnlySpan<byte> keyBytes,
         ReadOnlySpan<byte> associatedData)
     {
-        var encrypted = new byte[checked(Overhead + plaintext.Length)];
-        var nonce = encrypted.AsSpan(0, NonceSize);
+        Span<byte> nonce = stackalloc byte[NonceSize];
         RandomNumberGenerator.Fill(nonce);
-        var ciphertextAndTag = encrypted.AsSpan(NonceSize);
+        return EncryptWithNonce(plaintext, keyBytes, associatedData, nonce);
+    }
+
+    /// <summary>
+    /// Same as <see cref="Encrypt"/>, but with a caller-supplied nonce.
+    /// </summary>
+    /// <remarks>
+    /// Only for the deterministic test vectors (tests/crypto-vectors, HK-17). Reusing a nonce with
+    /// the same key breaks XChaCha20-Poly1305, so production code must always call <see cref="Encrypt"/>.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The key is not 32 bytes or the nonce is not 24 bytes long.</exception>
+    internal static byte[] EncryptWithNonce(
+        ReadOnlySpan<byte> plaintext,
+        ReadOnlySpan<byte> keyBytes,
+        ReadOnlySpan<byte> associatedData,
+        ReadOnlySpan<byte> nonce)
+    {
+        if (nonce.Length != NonceSize)
+        {
+            throw new ArgumentException($"The nonce must be {NonceSize} bytes long.", nameof(nonce));
+        }
+
+        var encrypted = new byte[checked(Overhead + plaintext.Length)];
+        nonce.CopyTo(encrypted);
 
         using var key = ImportKey(keyBytes);
-        Algorithm.Encrypt(key, nonce, associatedData, plaintext, ciphertextAndTag);
+        Algorithm.Encrypt(key, nonce, associatedData, plaintext, encrypted.AsSpan(NonceSize));
 
         return encrypted;
     }

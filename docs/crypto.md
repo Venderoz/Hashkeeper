@@ -277,7 +277,9 @@ Clear `vaultKey` and all decrypted entries from memory.
 }
 ```
 
-Vectors MUST include a non-ASCII password (to check NFKC + UTF-8) and an empty-string plaintext. Production code never accepts a caller-supplied nonce; tests reach a fixed-nonce code path through an internal API only.
+Vectors MUST include a non-ASCII password (to check NFKC + UTF-8) and an empty-string plaintext. Production code never accepts a caller-supplied nonce; tests reach a fixed-nonce code path through an internal API only (`EncryptWithNonce` / `WrapWithNonce` in `Hashkeeper.Crypto`, visible to the test project only).
+
+The vectors live in [`tests/crypto-vectors/crypto-vectors.json`](../tests/crypto-vectors/crypto-vectors.json) and are produced by [`tests/crypto-vectors/generate.mjs`](../tests/crypto-vectors/generate.mjs) (`node tests/crypto-vectors/generate.mjs`, Node.js 24.7+). The generator uses Node.js / OpenSSL plus its own HChaCha20, so the expected values do not come from NSec or libsodium, and it first checks itself against published vectors (draft-irtf-cfrg-xchacha §2.2.1 and §A.3.1, RFC 5869 test case 3, and Argon2id values from the reference C library). Regenerating only changes the file if a vector input changed, since every input is fixed. The C# check is `CryptoVectorTests` in `Hashkeeper.Crypto.Tests`; the TypeScript implementation (HK-37, HK-38) must read the same file.
 
 ## 14. Out of scope / known limitations (v1)
 
