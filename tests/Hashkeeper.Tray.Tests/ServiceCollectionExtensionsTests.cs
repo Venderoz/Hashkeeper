@@ -1,6 +1,7 @@
 using System.IO;
 using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Hotkeys;
+using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
@@ -89,20 +90,41 @@ public class ServiceCollectionExtensionsTests
     // Regression: exiting while unlocked locked the vault during disposal, and the tray view model then
     // updated the already released tray icon (ObjectDisposedException "TrayIcon is disposed").
     [Fact]
-    public void DisposingTheContainer_WhileUnlocked_DoesNotNotifyTheTrayIcon()
+    public async Task DisposingTheContainer_WhileUnlocked_DoesNotNotifyTheTrayIcon()
     {
-        var directory = Path.Combine(Path.GetTempPath(), "hashkeeper-tests", Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            "hashkeeper-tests",
+            Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(directory);
+
+        IVaultSession session;
+
         try
         {
-            var provider = new ServiceCollection().AddTrayServices(Path.Combine(directory, "vault.db")).BuildServiceProvider();
-            var viewModel = provider.GetRequiredService<TrayIconViewModel>();
-            var session = provider.GetRequiredService<IVaultSession>();
-            session.CreateVault("correct horse battery");
-            Assert.True(session.IsUnlocked);
-            viewModel.PropertyChanged += (_, _) => throw new ObjectDisposedException("TrayIcon");
+            using (var provider = new ServiceCollection()
+                .AddTrayServices(Path.Combine(directory, "vault.db"))
+                .BuildServiceProvider())
+            {
+                var viewModel = provider.GetRequiredService<TrayIconViewModel>();
+                session = provider.GetRequiredService<IVaultSession>();
 
-            provider.Dispose();
+                var searchIndex = provider.GetRequiredService<ISearchIndexService>();
 
+                // Unlock the vault.
+                session.CreateVault("correct horse battery");
+                Assert.True(session.IsUnlocked);
+
+                // Wait until background indexing has completed.
+                await searchIndex.EnsureReadyAsync();
+
+                // Any notification after disposal should fail the test.
+                viewModel.PropertyChanged += (_, _) =>
+                    throw new ObjectDisposedException("TrayIcon");
+            }
+
+            // The container has been disposed.
             Assert.False(session.IsUnlocked);
         }
         finally

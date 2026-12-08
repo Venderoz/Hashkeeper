@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Hashkeeper.Tray.Services;
+using Hashkeeper.Tray.Services.Search;
+using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.ViewModels;
@@ -9,21 +11,34 @@ namespace Hashkeeper.Tray.ViewModels;
 /// <remarks>
 /// Disposing unsubscribes from the vault session. The container disposes this view model before the
 /// session (reverse creation order), so locking the vault on exit no longer updates the released tray icon.
+///
+/// Resolving ISearchIndexService here creates its singleton at application startup,
+/// before the user unlocks the vault. The service can therefore observe the unlock
+/// event and build the index immediately, rather than waiting for the popup to open.
 /// </remarks>
 public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
 {
     private readonly IShutdownService _shutdownService;
     private readonly IVaultSession _session;
-    private readonly IVaultWindowService _windows;
+    private readonly ISearchBarWindowService _searchBar;
+    private readonly ISearchIndexService _searchIndex;
 
-    public TrayIconViewModel(IShutdownService shutdownService, IVaultSession session, IVaultWindowService windows)
+    public TrayIconViewModel(
+        IShutdownService shutdownService,
+        IVaultSession session,
+        ISearchBarWindowService searchBar,
+        ISearchIndexService searchIndex)
     {
         _shutdownService = shutdownService;
         _session = session;
-        _windows = windows;
+        _searchBar = searchBar;
+        _searchIndex = searchIndex;
 
         // May be raised on a background thread; WPF marshals property-change notifications for bindings.
         _session.LockStateChanged += OnLockStateChanged;
+
+        // Fallback for cases where the tray view model is created after unlocking.
+        _searchIndex.EnsureBuildStarted();
     }
 
     public void Dispose() => _session.LockStateChanged -= OnLockStateChanged;
@@ -39,9 +54,16 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
     /// <summary>Menu text for opening the vault: create it on first run, otherwise unlock it.</summary>
     public string OpenVaultHeader => _session.VaultExists ? "Unlock vault…" : "Create vault…";
 
-    /// <summary>Shows the create or unlock window (also bound to a left click on the icon).</summary>
+    /// <summary>
+    /// Opens the search bar if the vault is unlocked, otherwise the create or unlock window
+    /// (also bound to a left click on the icon).
+    /// </summary>
     [RelayCommand]
-    private void OpenVault() => _windows.ShowCreateOrUnlock();
+    private void OpenVault()
+    {
+        _searchIndex.EnsureBuildStarted();
+        _searchBar.Show();
+    }
 
     [RelayCommand]
     private void LockVault() => _session.Lock();

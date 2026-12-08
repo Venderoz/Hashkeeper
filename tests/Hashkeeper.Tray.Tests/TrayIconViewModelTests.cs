@@ -5,7 +5,8 @@ namespace Hashkeeper.Tray.Tests;
 public class TrayIconViewModelTests
 {
     private readonly FakeShutdownService _shutdown = new();
-    private readonly FakeVaultWindowService _windows = new();
+    private readonly FakeSearchBarWindowService _searchBar = new();
+    private readonly FakeSearchIndexService _searchIndex = new();
 
     [Fact]
     public void ExitCommand_ShutsTheAppDown()
@@ -18,13 +19,14 @@ public class TrayIconViewModelTests
     }
 
     [Fact]
-    public void OpenVaultCommand_ShowsTheCreateOrUnlockWindow()
+    public void OpenVaultCommand_ShowsTheSearchBarOrUnlockWindow()
     {
         var viewModel = NewViewModel(new FakeVaultSession());
 
         viewModel.OpenVaultCommand.Execute(null);
 
-        Assert.Equal(1, _windows.ShowCalls);
+        Assert.Equal(1, _searchBar.ShowCalls);
+        Assert.Equal(0, _searchBar.ToggleCalls);
     }
 
     [Fact]
@@ -81,5 +83,5 @@ public class TrayIconViewModelTests
         Assert.Equal(0, changes);
     }
 
-    private TrayIconViewModel NewViewModel(FakeVaultSession session) => new(_shutdown, session, _windows);
+    private TrayIconViewModel NewViewModel(FakeVaultSession session) => new(_shutdown, session, _searchBar, _searchIndex);
 }

@@ -18,42 +18,149 @@
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI">
 
+    <Window.Resources>
+        <Style x:Key="EntryCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+
+        <Style x:Key="EntryNameStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource CyanBrush}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style x:Key="EntryUrlStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <Style x:Key="CopyButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+    </Window.Resources>
+
     <Border Background="{StaticResource BackgroundBrush}"
             BorderBrush="{StaticResource CyanBrush}"
             BorderThickness="1"
             CornerRadius="10"
             Padding="16,12">
-        <Grid>
-            <!-- Placeholder, visible only while the field is empty. Declared first, so it sits behind the field. -->
-            <TextBlock Text="Search your vault…"
-                       FontSize="18"
-                       Margin="3,0,0,0"
-                       VerticalAlignment="Center"
-                       IsHitTestVisible="False"
-                       Foreground="{StaticResource MutedTextBrush}">
+        <StackPanel>
+            <!-- Search field (HK-19) -->
+            <Grid>
+                <!-- Placeholder, visible only while the field is empty. Declared first, so it sits behind the field. -->
+                <TextBlock Text="Search your vault…"
+                           FontSize="18"
+                           Margin="3,0,0,0"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False"
+                           Foreground="{StaticResource MutedTextBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=QueryInput}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <TextBox x:Name="QueryInput"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Search your vault"
+                         FontSize="18"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Foreground="{StaticResource TextBrush}"
+                         CaretBrush="{StaticResource CyanBrush}"
+                         SelectionBrush="{StaticResource CyanBrush}"
+                         FocusVisualStyle="{x:Null}"
+                         VerticalContentAlignment="Center" />
+            </Grid>
+
+            <!-- Results (HK-40): name and URL only; login and password are decrypted on Copy (HK-41). -->
+            <ScrollViewer MaxHeight="420"
+                          Margin="0,12,0,0"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasSearchResults}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
+
+                <ItemsControl ItemsSource="{Binding FilteredEntries}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource EntryCardStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Style="{StaticResource EntryNameStyle}" />
+                                        <TextBlock Text="{Binding WebsiteUrl}" ToolTip="{Binding WebsiteUrl}" Style="{StaticResource EntryUrlStyle}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Copy login"
+                                                Style="{StaticResource CopyButtonStyle}"
+                                                Command="{Binding DataContext.CopyLoginCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="Copy password"
+                                                Style="{StaticResource CopyButtonStyle}"
+                                                Command="{Binding DataContext.CopyPasswordCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Empty state: an empty vault, or nothing matches the query. -->
+            <TextBlock Margin="3,12,0,4" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed" />
+                        <Setter Property="Text" Value="No entries match your search." />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding Text, ElementName=QueryInput}" Value="">
+                            <DataTrigger Binding="{Binding HasSearchResults}" Value="False">
                                 <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding HasEntries}" Value="False">
+                                <Setter Property="Text" Value="Your vault is empty." />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
 
-            <TextBox x:Name="QueryInput"
-                     Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="Search your vault"
-                     FontSize="18"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     Foreground="{StaticResource TextBrush}"
-                     CaretBrush="{StaticResource CyanBrush}"
-                     SelectionBrush="{StaticResource CyanBrush}"
-                     FocusVisualStyle="{x:Null}"
-                     VerticalContentAlignment="Center" />
-        </Grid>
+            <TextBlock Style="{StaticResource HintStyle}" Text="{Binding StatusMessage}" Margin="3,8,0,0" />
+            <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" Margin="3,8,0,0" />
+        </StackPanel>
     </Border>
 </Window>
