@@ -9,6 +9,7 @@ using Hashkeeper.Crypto;
 using Hashkeeper.Tray.Models;
 using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Clipboard;
+using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Storage;
@@ -79,6 +80,17 @@ internal sealed class FakeVaultWindowService : IVaultWindowService
     public int ShowCalls { get; private set; }
 
     public void ShowCreateOrUnlock() => ShowCalls++;
+}
+
+internal sealed class FakeEntryWindowService : IEntryWindowService
+{
+    public List<string?> QuickAddNames { get; } = [];
+
+    public List<Guid?> VaultManagerEntries { get; } = [];
+
+    public void ShowQuickAdd(string? name = null) => QuickAddNames.Add(name);
+
+    public void ShowVaultManager(Guid? entryId = null) => VaultManagerEntries.Add(entryId);
 }
 
 internal sealed class FakeSearchBarWindowService : ISearchBarWindowService

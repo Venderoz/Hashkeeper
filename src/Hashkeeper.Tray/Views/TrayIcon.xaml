@@ -19,6 +19,18 @@
                 <MenuItem Header="{Binding OpenVaultHeader}"
                           Command="{Binding OpenVaultCommand}"
                           Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibility}}" />
+                <!-- Unlocked: search, add, manage, lock -->
+                <MenuItem Header="Search…"
+                          InputGestureText="Ctrl+Shift+Space"
+                          Command="{Binding OpenVaultCommand}"
+                          Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
+                <MenuItem Header="Add entry…"
+                          Command="{Binding AddEntryCommand}"
+                          Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
+                <MenuItem Header="Open Vault Manager"
+                          Command="{Binding OpenVaultManagerCommand}"
+                          Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
+                <Separator Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
                 <MenuItem Header="Lock vault"
                           Command="{Binding LockVaultCommand}"
                           Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />

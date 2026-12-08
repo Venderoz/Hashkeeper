@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Hashkeeper.Tray.Services;
+using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Vault;
@@ -22,17 +23,20 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
     private readonly IVaultSession _session;
     private readonly ISearchBarWindowService _searchBar;
     private readonly ISearchIndexService _searchIndex;
+    private readonly IEntryWindowService _entryWindows;
 
     public TrayIconViewModel(
         IShutdownService shutdownService,
         IVaultSession session,
         ISearchBarWindowService searchBar,
-        ISearchIndexService searchIndex)
+        ISearchIndexService searchIndex,
+        IEntryWindowService entryWindows)
     {
         _shutdownService = shutdownService;
         _session = session;
         _searchBar = searchBar;
         _searchIndex = searchIndex;
+        _entryWindows = entryWindows;
 
         // May be raised on a background thread; WPF marshals property-change notifications for bindings.
         _session.LockStateChanged += OnLockStateChanged;
@@ -64,6 +68,12 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
         _searchIndex.EnsureBuildStarted();
         _searchBar.Show();
     }
+
+    [RelayCommand]
+    private void AddEntry() => _entryWindows.ShowQuickAdd();
+
+    [RelayCommand]
+    private void OpenVaultManager() => _entryWindows.ShowVaultManager();
 
     [RelayCommand]
     private void LockVault() => _session.Lock();

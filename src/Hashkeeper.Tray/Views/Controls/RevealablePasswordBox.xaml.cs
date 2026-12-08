@@ -38,6 +38,24 @@ public partial class RevealablePasswordBox : UserControl
         PasswordChanged?.Invoke(this, new RoutedEventArgs());
     }
 
+    /// <summary>
+    /// Replaces the password, e.g. with a generated one or when an entry is loaded for editing,
+    /// and raises <see cref="PasswordChanged"/>. Keeps the current shown/hidden state.
+    /// </summary>
+    public void SetPassword(string password)
+    {
+        ArgumentNullException.ThrowIfNull(password);
+        RunSynced(() =>
+        {
+            HiddenInput.Password = password;
+            if (IsRevealed)
+            {
+                VisibleInput.Text = password;
+            }
+        });
+        PasswordChanged?.Invoke(this, new RoutedEventArgs());
+    }
+
     /// <summary>Moves keyboard focus to whichever input is currently shown.</summary>
     public void FocusInput()
     {

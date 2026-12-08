@@ -19,15 +19,6 @@
         FontFamily="Segoe UI">
 
     <Window.Resources>
-        <Style x:Key="EntryCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="12,10" />
-            <Setter Property="Margin" Value="0,0,0,8" />
-        </Style>
-
         <Style x:Key="EntryNameStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource CyanBrush}" />
             <Setter Property="FontSize" Value="15" />
@@ -90,74 +81,96 @@
                          VerticalContentAlignment="Center" />
             </Grid>
 
-            <!-- Results (HK-40): name and URL only; login and password are decrypted on Copy (HK-41). -->
-            <ScrollViewer MaxHeight="420"
-                          Margin="0,12,0,0"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-                <ScrollViewer.Style>
-                    <Style TargetType="ScrollViewer">
-                        <Setter Property="Visibility" Value="Visible" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasSearchResults}" Value="False">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
+            <!-- Results (HK-40): name and URL only; login and password are decrypted on copy (HK-41).
+                 The list never takes the keyboard focus: typing continues in the field, the arrow keys move the highlight. -->
+            <ListBox x:Name="Results"
+                     MaxHeight="420"
+                     Margin="0,12,0,0"
+                     Focusable="False"
+                     Style="{StaticResource EntryListStyle}"
+                     AutomationProperties.Name="Search results"
+                     ItemsSource="{Binding FilteredEntries}"
+                     SelectedItem="{Binding SelectedEntry}"
+                     MouseDoubleClick="OnResultDoubleClick">
+                <ListBox.Visibility>
+                    <Binding Path="HasSearchResults" Converter="{StaticResource BooleanToVisibility}" />
+                </ListBox.Visibility>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource EntryRowStyle}">
+                        <Setter Property="Focusable" Value="False" />
                     </Style>
-                </ScrollViewer.Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
 
-                <ItemsControl ItemsSource="{Binding FilteredEntries}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource EntryCardStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Style="{StaticResource EntryNameStyle}" />
+                                <TextBlock Text="{Binding WebsiteUrl}" ToolTip="{Binding WebsiteUrl}" Style="{StaticResource EntryUrlStyle}" />
+                            </StackPanel>
 
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" Style="{StaticResource EntryNameStyle}" />
-                                        <TextBlock Text="{Binding WebsiteUrl}" ToolTip="{Binding WebsiteUrl}" Style="{StaticResource EntryUrlStyle}" />
-                                    </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Copy login"
+                                        Style="{StaticResource CopyButtonStyle}"
+                                        Command="{Binding DataContext.CopyLoginCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" />
+                                <Button Content="Copy password"
+                                        Style="{StaticResource CopyButtonStyle}"
+                                        Command="{Binding DataContext.CopyPasswordCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" />
+                                <Button Content="&#xE70F;"
+                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                        ToolTip="Open in Vault Manager"
+                                        AutomationProperties.Name="Open in Vault Manager"
+                                        Style="{StaticResource CopyButtonStyle}"
+                                        Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
 
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="Copy login"
-                                                Style="{StaticResource CopyButtonStyle}"
-                                                Command="{Binding DataContext.CopyLoginCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding}" />
-                                        <Button Content="Copy password"
-                                                Style="{StaticResource CopyButtonStyle}"
-                                                Command="{Binding DataContext.CopyPasswordCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-
-            <!-- Empty state: an empty vault, or nothing matches the query. -->
-            <TextBlock Margin="3,12,0,4" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
+            <!-- Empty state: an empty vault, or nothing matches the query; offer to add an entry. -->
+            <StackPanel Margin="3,12,0,4">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
                         <Setter Property="Visibility" Value="Collapsed" />
-                        <Setter Property="Text" Value="No entries match your search." />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding HasSearchResults}" Value="False">
                                 <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding HasEntries}" Value="False">
-                                <Setter Property="Text" Value="Your vault is empty." />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsBusy}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </TextBlock.Style>
-            </TextBlock>
+                </StackPanel.Style>
+                <TextBlock Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="No entries match your search." />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasEntries}" Value="False">
+                                    <Setter Property="Text" Value="Your vault is empty." />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Button HorizontalAlignment="Left"
+                        Margin="0,8,0,0"
+                        Content="{Binding AddNewText}"
+                        Command="{Binding AddNewCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+
+            <TextBlock Margin="3,10,0,0" FontSize="11" Foreground="{StaticResource DisabledTextBrush}"
+                       Text="↑↓ select   ·   Enter copy password   ·   Ctrl+Enter copy login   ·   Ctrl+N new entry   ·   Esc close" />
 
             <TextBlock Style="{StaticResource HintStyle}" Text="{Binding StatusMessage}" Margin="3,8,0,0" />
             <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" Margin="3,8,0,0" />
