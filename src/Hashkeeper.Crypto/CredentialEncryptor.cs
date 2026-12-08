@@ -27,17 +27,26 @@ public static class CredentialEncryptor
         string entryId)
     {
         ValidateEntryId(entryId);
+        return AddVersion(XChaCha20Poly1305Cipher.Encrypt(plaintext, vaultKey, BuildAssociatedData(entryId)));
+    }
 
-        byte[] associatedData = BuildAssociatedData(entryId);
-        byte[] encryptedPayload = XChaCha20Poly1305Cipher.Encrypt(
-            plaintext,
-            vaultKey,
-            associatedData);
+    /// <summary>Same as <see cref="Encrypt"/>, but with a caller-supplied 24-byte nonce.</summary>
+    /// <remarks>Only for the deterministic test vectors (HK-17); production code must call <see cref="Encrypt"/>.</remarks>
+    internal static byte[] EncryptWithNonce(
+        ReadOnlySpan<byte> plaintext,
+        ReadOnlySpan<byte> vaultKey,
+        string entryId,
+        ReadOnlySpan<byte> nonce)
+    {
+        ValidateEntryId(entryId);
+        return AddVersion(XChaCha20Poly1305Cipher.EncryptWithNonce(plaintext, vaultKey, BuildAssociatedData(entryId), nonce));
+    }
 
+    private static byte[] AddVersion(byte[] encryptedPayload)
+    {
         var result = new byte[1 + encryptedPayload.Length];
         result[0] = FormatVersion;
         encryptedPayload.CopyTo(result, 1);
-
         return result;
     }
 

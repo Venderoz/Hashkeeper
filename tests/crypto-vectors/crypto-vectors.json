@@ -1,0 +1,124 @@
+{
+  "description": "Shared crypto test vectors for docs/crypto.md v1. All byte strings are lowercase hex; passwords are JSON strings (UTF-8) and are normalised to NFKC by the implementation under test.",
+  "generator": "tests/crypto-vectors/generate.mjs (Node.js built-ins / OpenSSL, independent of NSec and libsodium)",
+  "masterKey": [
+    {
+      "comment": "ASCII password, v1 defaults",
+      "password": "correct horse battery staple",
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "iterations": 3,
+      "memoryKiB": 65536,
+      "masterKey": "0d1a3c6523c8f06e4e0af9c515aa5b5448cfebd6838f2d52c3d8b6ef8ddc3c2e"
+    },
+    {
+      "comment": "Non-ASCII password (UTF-8)",
+      "password": "Zażółć gęślą jaźń",
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "iterations": 3,
+      "memoryKiB": 65536,
+      "masterKey": "4a3cc505bc1fa23e5d815baf2983adca9291b12496654455c38f9031029e1612"
+    },
+    {
+      "comment": "NFKC: the ligature U+FB01 must give the same key as the next vector",
+      "password": "ﬁsh-and-chips",
+      "salt": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+      "iterations": 3,
+      "memoryKiB": 65536,
+      "masterKey": "622f10177ad771626620452d4f47641fce7fbe6d62082851edebb10737ebd29b"
+    },
+    {
+      "comment": "NFKC: plain 'fi', same key as the previous vector",
+      "password": "fish-and-chips",
+      "salt": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+      "iterations": 3,
+      "memoryKiB": 65536,
+      "masterKey": "622f10177ad771626620452d4f47641fce7fbe6d62082851edebb10737ebd29b"
+    },
+    {
+      "comment": "NFKC: 'a' + combining ogonek (U+0328) must give the same key as the next vector",
+      "password": "pąss phrase",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "iterations": 3,
+      "memoryKiB": 65536,
+      "masterKey": "9d863129342c3a7c460629c6feb5d325834a71eba94f710487f76cb4eedb1f49"
+    },
+    {
+      "comment": "NFKC: precomposed U+0105, same key as the previous vector",
+      "password": "pąss phrase",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "iterations": 3,
+      "memoryKiB": 65536,
+      "masterKey": "9d863129342c3a7c460629c6feb5d325834a71eba94f710487f76cb4eedb1f49"
+    },
+    {
+      "comment": "Stored parameters above the defaults (t = 4, 128 MiB)",
+      "password": "correct horse battery staple",
+      "salt": "202122232425262728292a2b2c2d2e2f",
+      "iterations": 4,
+      "memoryKiB": 131072,
+      "masterKey": "aa4f4bc9bd328e853c5f58cbd5892007ae6d2954aaa182d073714d2d709d870e"
+    },
+    {
+      "comment": "Empty password",
+      "password": "",
+      "salt": "303132333435363738393a3b3c3d3e3f",
+      "iterations": 3,
+      "memoryKiB": 65536,
+      "masterKey": "2835fb5ae073372516ce484a5de0b8f02fa29525058168c3806e59b16e22ede1"
+    }
+  ],
+  "subkeys": [
+    {
+      "masterKey": "0d1a3c6523c8f06e4e0af9c515aa5b5448cfebd6838f2d52c3d8b6ef8ddc3c2e",
+      "authHash": "8a655a0a950527413055f4b1247ac2c03a7fdde2cc3a23151d865479d8363d46",
+      "wrapKey": "224c2ef7ff77a9b06c84ec849c04a7dc47ab77c4aade51fb1ad277af8296b95c"
+    },
+    {
+      "masterKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "authHash": "b22348468c714a3b116785db7d601a3fbab660dce1e494648ec12723c89c0674",
+      "wrapKey": "bf892581a5dba2f473224410171e540a60109ab4acf26dd8aa603e12afbb97ae"
+    }
+  ],
+  "vaultKeyWrap": [
+    {
+      "comment": "Wrap Key from the first subkey vector",
+      "wrapKey": "224c2ef7ff77a9b06c84ec849c04a7dc47ab77c4aade51fb1ad277af8296b95c",
+      "vaultKey": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "nonce": "000102030405060708090a0b0c0d0e0f1011121314151617",
+      "wrapped": "01000102030405060708090a0b0c0d0e0f101112131415161735749cc1a0742059f58d745912b97124010115958559ce0d0c4020be65397bc0807fca00606d18045b1636d79a1d046f"
+    },
+    {
+      "comment": "Arbitrary keys and nonce",
+      "wrapKey": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+      "vaultKey": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+      "nonce": "909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7",
+      "wrapped": "01909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7de960255bf9502c22087896a81f31f411f2e7480d41a3b2c43926e6f96decc33b3e6cadc64bd48d7099ed36296e7413d"
+    }
+  ],
+  "entry": [
+    {
+      "comment": "JSON entry",
+      "vaultKey": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "entryId": "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b",
+      "plaintext": "7b226e616d65223a224e6574666c6978222c226c6f67696e223a2275736572406578616d706c652e74657374222c2270617373776f7264223a22733363726574227d",
+      "nonce": "18191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f",
+      "encrypted": "0118191a1b1c1d1e1f202122232425262728292a2b2c2d2e2fcdf7ea0070d38d5eb46d2deae386d6a444db991d4c052dc9444016ce40fee54696fa1c4791c901b7b114c61484bf8ea5ebca34f4109e0257c228b4841955b0ec5bf31f2b903721af79f245bf8f4641ce57d0"
+    },
+    {
+      "comment": "Empty plaintext",
+      "vaultKey": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "entryId": "00000000-0000-4000-8000-000000000001",
+      "plaintext": "",
+      "nonce": "303132333435363738393a3b3c3d3e3f4041424344454647",
+      "encrypted": "01303132333435363738393a3b3c3d3e3f40414243444546476cd0a56f72a676a0173ad0acdc6de4ab"
+    },
+    {
+      "comment": "Non-ASCII plaintext, different entry ID",
+      "vaultKey": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "entryId": "c0ffee00-1234-4abc-9def-0123456789ab",
+      "plaintext": "7b226e616d65223a2242616e6b222c226e6f746573223a225a61c5bcc3b3c582c4872067c499c59b6cc485206a61c5bac58420f09f9490227d",
+      "nonce": "48494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "encrypted": "0148494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f9db772e43e261adff61852afb209c27bd8caaa95e95ff9a0626adbd138b6f90ed79a87a341509c9ce1b634dd1f56a85162367150a47780b6848a3b9c8e12e1ddaabfc95b1787d4c647"
+    }
+  ]
+}
