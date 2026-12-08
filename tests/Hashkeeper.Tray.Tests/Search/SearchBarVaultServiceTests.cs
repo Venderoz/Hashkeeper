@@ -1,3 +1,4 @@
+using Hashkeeper.Tray.Services.Entries;
 using System;
 using System.Linq;
 using System.Security.Cryptography;
@@ -31,7 +32,7 @@ public sealed class SearchBarVaultServiceTests
                     "https://netflix.com")
             ]
         };
-        var sut = new SearchBarVaultService(store, session, index);
+        var sut = new SearchBarVaultService(new VaultEntryService(store, session), session, index);
 
         Assert.True(await sut.HasEntriesAsync());
         var results = await sut.SearchAsync("netflix");
@@ -56,7 +57,7 @@ public sealed class SearchBarVaultServiceTests
             login: unrelatedLogin,
             password: unrelatedPassword);
         store.SaveEntry(entry);
-        var sut = new SearchBarVaultService(store, session, new FakeSearchIndexService());
+        var sut = new SearchBarVaultService(new VaultEntryService(store, session), session, new FakeSearchIndexService());
 
         var login = await sut.GetLoginAsync(entry.Id.ToString("D"));
 
@@ -83,7 +84,7 @@ public sealed class SearchBarVaultServiceTests
         store.SaveEntry(entry);
 
         var sut = new SearchBarVaultService(
-            store,
+            new VaultEntryService(store, session),
             session,
             new FakeSearchIndexService());
 
@@ -97,7 +98,7 @@ public sealed class SearchBarVaultServiceTests
     {
         using var session = FakeVaultSession.CreateUnlocked();
         var sut = new SearchBarVaultService(
-            new FakeLocalVaultStore(),
+            new VaultEntryService(new FakeLocalVaultStore(), session),
             session,
             new FakeSearchIndexService());
 
@@ -110,7 +111,7 @@ public sealed class SearchBarVaultServiceTests
     {
         using var session = FakeVaultSession.CreateUnlocked();
         var sut = new SearchBarVaultService(
-            new FakeLocalVaultStore(),
+            new VaultEntryService(new FakeLocalVaultStore(), session),
             session,
             new FakeSearchIndexService());
 
@@ -130,7 +131,7 @@ public sealed class SearchBarVaultServiceTests
             "https://deleted.example.test",
             isDeleted: true);
         store.SaveEntry(entry);
-        var sut = new SearchBarVaultService(store, session, new FakeSearchIndexService());
+        var sut = new SearchBarVaultService(new VaultEntryService(store, session), session, new FakeSearchIndexService());
 
         var value = await sut.GetLoginAsync(entry.Id.ToString("D"));
 
@@ -147,7 +148,7 @@ public sealed class SearchBarVaultServiceTests
         store.SaveEntry(entry);
         session.Lock();
 
-        var sut = new SearchBarVaultService(store, session, new FakeSearchIndexService());
+        var sut = new SearchBarVaultService(new VaultEntryService(store, session), session, new FakeSearchIndexService());
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => sut.GetPasswordAsync(entry.Id.ToString("D")));
@@ -164,7 +165,7 @@ public sealed class SearchBarVaultServiceTests
         tampered[^1] ^= 0x01;
         store.SaveEntry(entry with { EncryptedData = tampered });
 
-        var sut = new SearchBarVaultService(store, session, new FakeSearchIndexService());
+        var sut = new SearchBarVaultService(new VaultEntryService(store, session), session, new FakeSearchIndexService());
 
         await Assert.ThrowsAsync<CryptographicException>(
             () => sut.GetPasswordAsync(entry.Id.ToString("D")));
@@ -178,7 +179,7 @@ public sealed class SearchBarVaultServiceTests
         var entry = FakeCredentialFactory.CreateEncryptedEntry(
             session, "Netflix", "https://netflix.com");
         store.SaveEntry(entry);
-        var sut = new SearchBarVaultService(store, session, new FakeSearchIndexService());
+        var sut = new SearchBarVaultService(new VaultEntryService(store, session), session, new FakeSearchIndexService());
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 

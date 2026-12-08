@@ -1,3 +1,4 @@
+using Hashkeeper.Tray.Services.Entries;
 using System;
 using System.IO;
 using System.Linq;
@@ -30,7 +31,7 @@ public sealed class SearchIndexServiceTests
         store.SaveEntry(netflix);
         store.SaveEntry(github);
 
-        using var sut = new SearchIndexService(store, session);
+        using var sut = new SearchIndexService(new VaultEntryService(store, session), session);
 
         await sut.EnsureReadyAsync();
 
@@ -51,7 +52,7 @@ public sealed class SearchIndexServiceTests
         store.SaveEntry(entry);
 
         session.Lock();
-        using var sut = new SearchIndexService(store, session);
+        using var sut = new SearchIndexService(new VaultEntryService(store, session), session);
 
         Assert.False(sut.HasEntries);
 
@@ -72,7 +73,7 @@ public sealed class SearchIndexServiceTests
         store.SaveEntry(FakeCredentialFactory.CreateEncryptedEntry(
             session, "GitHub", "https://github.com"));
 
-        using var sut = new SearchIndexService(store, session);
+        using var sut = new SearchIndexService(new VaultEntryService(store, session), session);
         await sut.EnsureReadyAsync();
 
         var results = sut.Search("  ");
@@ -96,7 +97,7 @@ public sealed class SearchIndexServiceTests
             "https://deleted.example.test",
             isDeleted: true));
 
-        using var sut = new SearchIndexService(store, session);
+        using var sut = new SearchIndexService(new VaultEntryService(store, session), session);
         await sut.EnsureReadyAsync();
 
         var results = sut.Search(null);
@@ -113,7 +114,7 @@ public sealed class SearchIndexServiceTests
         store.SaveEntry(FakeCredentialFactory.CreateEncryptedEntry(
             session, "Netflix", "https://netflix.com"));
 
-        using var sut = new SearchIndexService(store, session);
+        using var sut = new SearchIndexService(new VaultEntryService(store, session), session);
         await sut.EnsureReadyAsync();
         Assert.True(sut.HasEntries);
 
@@ -124,30 +125,43 @@ public sealed class SearchIndexServiceTests
     }
 
     [Fact]
-    public async Task ReportsIndexBuildFailureForMalformedCredentialPayload()
+    public async Task SkipsMalformedEntryAndIndexesTheOthers()
     {
         using var session = FakeVaultSession.CreateUnlocked();
         var store = new FakeLocalVaultStore();
         byte[] malformedPayload = Encoding.UTF8.GetBytes("{\"websiteUrl\":\"https://example.test\"}");
         try
         {
-            store.SaveEntry(FakeCredentialFactory.CreateEncryptedEntryWithRawPayload(
-                session,
-                malformedPayload));
+            store.SaveEntry(FakeCredentialFactory.CreateEncryptedEntryWithRawPayload(session, malformedPayload));
         }
         finally
         {
             CryptographicOperations.ZeroMemory(malformedPayload);
         }
 
-        using var sut = new SearchIndexService(store, session);
+        store.SaveEntry(FakeCredentialFactory.CreateEncryptedEntry(session, "Netflix", "https://netflix.com"));
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => sut.EnsureReadyAsync());
+        using var sut = new SearchIndexService(new VaultEntryService(store, session), session);
+        await sut.EnsureReadyAsync();
 
-        Assert.Contains("search index could not be built", exception.Message.ToLowerInvariant());
-        Assert.IsType<InvalidDataException>(exception.InnerException);
+        // A corrupted entry must not hide the others (docs/crypto.md §7.3).
+        Assert.True(sut.HasEntries);
+        Assert.Equal("Netflix", Assert.Single(sut.Search(null)).Name);
+    }
+
+    [Fact]
+    public async Task RebuildsTheIndexWhenAnEntryIsAdded()
+    {
+        using var session = FakeVaultSession.CreateUnlocked();
+        var entries = new VaultEntryService(new FakeLocalVaultStore(), session);
+        using var sut = new SearchIndexService(entries, session);
+        await sut.EnsureReadyAsync();
         Assert.False(sut.HasEntries);
+
+        entries.Add(new EntryDraft("GitHub", "https://github.com", "dev", "s3cret-password!"));
+        await sut.EnsureReadyAsync();
+
+        Assert.Equal("GitHub", Assert.Single(sut.Search("git")).Name);
     }
 
     [Fact]
@@ -158,7 +172,7 @@ public sealed class SearchIndexServiceTests
         store.SaveEntry(FakeCredentialFactory.CreateEncryptedEntry(
             session, "Netflix", "https://netflix.com", "private-login", "private-password"));
 
-        using var sut = new SearchIndexService(store, session);
+        using var sut = new SearchIndexService(new VaultEntryService(store, session), session);
         await sut.EnsureReadyAsync();
 
         var result = Assert.Single(sut.Search("netflix"));
