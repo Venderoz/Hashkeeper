@@ -20,7 +20,7 @@ public sealed class SearchBarViewModelTests
             Entries = [entry]
         };
         var clipboard = new FakeClipboardService();
-        using var sut = new SearchBarViewModel(vault, clipboard);
+        using var sut = new SearchBarViewModel(vault, clipboard, new FakeEntryWindowService());
 
         await sut.InitializeAsync();
 
@@ -40,7 +40,7 @@ public sealed class SearchBarViewModelTests
             HasEntries = false,
             Entries = Array.Empty<SearchBarEntry>()
         };
-        using var sut = new SearchBarViewModel(vault, new FakeClipboardService());
+        using var sut = new SearchBarViewModel(vault, new FakeClipboardService(), new FakeEntryWindowService());
 
         await sut.InitializeAsync();
 
@@ -58,7 +58,7 @@ public sealed class SearchBarViewModelTests
         {
             Entries = [netflix, github]
         };
-        using var sut = new SearchBarViewModel(vault, new FakeClipboardService());
+        using var sut = new SearchBarViewModel(vault, new FakeClipboardService(), new FakeEntryWindowService());
 
         await sut.InitializeAsync();
         sut.SearchText = "GITHUB.COM";
@@ -82,7 +82,7 @@ public sealed class SearchBarViewModelTests
             LoginValue = "developer@example.test"
         };
         var clipboard = new FakeClipboardService();
-        using var sut = new SearchBarViewModel(vault, clipboard);
+        using var sut = new SearchBarViewModel(vault, clipboard, new FakeEntryWindowService());
         await sut.InitializeAsync();
 
         await sut.CopyLoginCommand.ExecuteAsync(entry);
@@ -105,7 +105,7 @@ public sealed class SearchBarViewModelTests
             PasswordValue = "Demo-Password-123!"
         };
         var clipboard = new FakeClipboardService();
-        using var sut = new SearchBarViewModel(vault, clipboard);
+        using var sut = new SearchBarViewModel(vault, clipboard, new FakeEntryWindowService());
         await sut.InitializeAsync();
 
         await sut.CopyPasswordCommand.ExecuteAsync(entry);
@@ -128,7 +128,7 @@ public sealed class SearchBarViewModelTests
             PasswordValue = null
         };
         var clipboard = new FakeClipboardService();
-        using var sut = new SearchBarViewModel(vault, clipboard);
+        using var sut = new SearchBarViewModel(vault, clipboard, new FakeEntryWindowService());
         await sut.InitializeAsync();
 
         await sut.CopyPasswordCommand.ExecuteAsync(entry);
@@ -146,7 +146,7 @@ public sealed class SearchBarViewModelTests
         {
             ExceptionToThrow = new InvalidOperationException("Clipboard busy.")
         };
-        using var sut = new SearchBarViewModel(vault, clipboard);
+        using var sut = new SearchBarViewModel(vault, clipboard, new FakeEntryWindowService());
         await sut.InitializeAsync();
 
         await sut.CopyPasswordCommand.ExecuteAsync(entry);
@@ -162,7 +162,7 @@ public sealed class SearchBarViewModelTests
         {
             HasEntriesException = new InvalidOperationException("Vault unavailable.")
         };
-        using var sut = new SearchBarViewModel(vault, new FakeClipboardService());
+        using var sut = new SearchBarViewModel(vault, new FakeClipboardService(), new FakeEntryWindowService());
 
         await sut.InitializeAsync();
 
@@ -178,7 +178,7 @@ public sealed class SearchBarViewModelTests
     {
         var entry = CreateEntry("Netflix", "https://netflix.com");
         var vault = new FakeSearchBarVaultService { Entries = [entry] };
-        var sut = new SearchBarViewModel(vault, new FakeClipboardService());
+        var sut = new SearchBarViewModel(vault, new FakeClipboardService(), new FakeEntryWindowService());
         await sut.InitializeAsync();
 
         sut.Dispose();

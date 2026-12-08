@@ -1,4 +1,5 @@
 
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
@@ -7,10 +8,14 @@ using WpfClipboard = System.Windows.Clipboard;
 namespace Hashkeeper.Tray.Services.Clipboard;
 
 /// <summary>
-/// WPF clipboard implementation.
+/// WPF clipboard implementation (HK-42).
 /// Clears copied text after 15 seconds, provided that
 /// another application has not changed the clipboard.
 /// </summary>
+/// <remarks>
+/// Copied secrets are also marked so that Windows keeps them out of the clipboard history (Win+V)
+/// and does not sync them to other devices (cloud clipboard), and so that clipboard monitors ignore them.
+/// </remarks>
 public sealed class WpfClipboardService : IClipboardService
 {
     private static readonly TimeSpan DefaultClearDelay =
@@ -20,6 +25,12 @@ public sealed class WpfClipboardService : IClipboardService
 
     private const int ClipboardBusyHResult =
         unchecked((int)0x800401D0);
+
+    // Clipboard formats documented by Windows for excluding content from history, cloud sync and monitors:
+    // https://learn.microsoft.com/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats
+    internal const string ExcludeFromMonitorsFormat = "ExcludeClipboardContentFromMonitorProcessing";
+    internal const string CanIncludeInHistoryFormat = "CanIncludeInClipboardHistory";
+    internal const string CanUploadToCloudFormat = "CanUploadToCloudClipboard";
 
     private readonly Dispatcher _dispatcher;
     private readonly TimeSpan _clearDelay;
@@ -56,10 +67,7 @@ public sealed class WpfClipboardService : IClipboardService
         var sequenceNumber = await InvokeClipboardWithRetryAsync(
             () =>
             {
-                WpfClipboard.SetText(
-                    text,
-                    TextDataFormat.UnicodeText);
-
+                WpfClipboard.SetDataObject(CreateSensitiveDataObject(text), copy: true);
                 return GetClipboardSequenceNumber();
             },
             cancellationToken);
@@ -147,6 +155,19 @@ public sealed class WpfClipboardService : IClipboardService
         {
             // Clipboard cleanup is best-effort.
         }
+    }
+
+    /// <summary>The text plus the formats that keep it out of clipboard history and the cloud clipboard.</summary>
+    internal static DataObject CreateSensitiveDataObject(string text)
+    {
+        var data = new DataObject();
+        data.SetText(text, TextDataFormat.UnicodeText);
+
+        // DWORD 0 = "no"; the monitor-exclusion format only needs to be present.
+        data.SetData(CanIncludeInHistoryFormat, new MemoryStream(BitConverter.GetBytes(0)));
+        data.SetData(CanUploadToCloudFormat, new MemoryStream(BitConverter.GetBytes(0)));
+        data.SetData(ExcludeFromMonitorsFormat, new MemoryStream(BitConverter.GetBytes(0)));
+        return data;
     }
 
     [DllImport("user32.dll", SetLastError = false)]

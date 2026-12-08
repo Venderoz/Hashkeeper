@@ -2,6 +2,7 @@ using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Hotkeys;
+using Hashkeeper.Tray.Services.Passwords;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Storage;
@@ -39,6 +40,10 @@ public static class ServiceCollectionExtensions
         // Entries (HK-39): the only place that encrypts, decrypts and parses entries.
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IVaultEntryService, VaultEntryService>();
+        services.AddSingleton<IPasswordGenerator, PasswordGenerator>();
+
+        // Quick Add and Vault Manager: one window each, closed when the vault locks (HK-48).
+        services.AddSingleton<IEntryWindowService, WpfEntryWindowService>();
 
         // Search bar: the hotkey (HK-19) opens it, the search and clipboard services (HK-40, HK-41) fill it.
         // The hotkey owns a hidden message window; disposing it on shutdown unregisters the hotkey.
@@ -53,12 +58,16 @@ public static class ServiceCollectionExtensions
         services.AddTransient<CreateVaultViewModel>();
         services.AddTransient<UnlockViewModel>();
         services.AddTransient<SearchBarViewModel>();
+        services.AddTransient<QuickAddViewModel>();
+        services.AddTransient<VaultManagerViewModel>();
 
         // Windows: the create and unlock windows are new each time; the search bar service keeps
         // one SearchBarWindow, hides it instead of closing it, and replaces it after the vault locks.
         services.AddTransient<CreateVaultWindow>();
         services.AddTransient<UnlockWindow>();
         services.AddTransient<SearchBarWindow>();
+        services.AddTransient<QuickAddWindow>();
+        services.AddTransient<VaultManagerWindow>();
 
         return services;
     }

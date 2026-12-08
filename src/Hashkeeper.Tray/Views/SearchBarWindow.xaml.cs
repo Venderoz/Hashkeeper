@@ -8,6 +8,10 @@ namespace Hashkeeper.Tray.Views;
 /// Search bar opened by the global hotkey (HK-19): a search field with matching entries and
 /// copy buttons (HK-40, HK-41). Esc or losing focus hides it.
 /// </summary>
+/// <remarks>
+/// Keyboard: ↑/↓ move the highlight, Enter copies the password, Ctrl+Enter the login,
+/// Ctrl+N opens Quick Add with the typed text. The bar hides after a successful copy.
+/// </remarks>
 public partial class SearchBarWindow : Window
 {
     private readonly SearchBarViewModel _viewModel;
@@ -18,6 +22,7 @@ public partial class SearchBarWindow : Window
 
         _viewModel = viewModel;
         DataContext = viewModel;
+        viewModel.CloseRequested += (_, _) => Hide();
         Deactivated += (_, _) => Hide();
     }
 
@@ -33,19 +38,59 @@ public partial class SearchBarWindow : Window
         Activate();
         QueryInput.Focus();
 
-        // Loads the entries the first time; later calls return at once. Errors end up in ErrorMessage.
+        // Reloads the entries each time, so entries added since the last time appear.
+        // Errors end up in ErrorMessage.
         _ = _viewModel.InitializeAsync();
     }
 
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    protected override async void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        var ctrl = Keyboard.Modifiers == ModifierKeys.Control;
+        switch (e.Key)
         {
-            Hide();
-            e.Handled = true;
-            return;
+            case Key.Escape:
+                Hide();
+                e.Handled = true;
+                return;
+            case Key.Down:
+                _viewModel.MoveSelection(1);
+                ScrollToSelection();
+                e.Handled = true;
+                return;
+            case Key.Up:
+                _viewModel.MoveSelection(-1);
+                ScrollToSelection();
+                e.Handled = true;
+                return;
+            case Key.Enter:
+                e.Handled = true;
+                if (_viewModel.SelectedEntry is null)
+                {
+                    _viewModel.AddNewCommand.Execute(null);
+                }
+                else
+                {
+                    await _viewModel.CopySelectedAsync(password: !ctrl);
+                }
+
+                return;
+            case Key.N when ctrl:
+                _viewModel.AddNewCommand.Execute(null);
+                e.Handled = true;
+                return;
         }
 
         base.OnPreviewKeyDown(e);
     }
+
+    private void ScrollToSelection()
+    {
+        if (_viewModel.SelectedEntry is { } entry)
+        {
+            Results.ScrollIntoView(entry);
+        }
+    }
+
+    private async void OnResultDoubleClick(object sender, MouseButtonEventArgs e) =>
+        await _viewModel.CopySelectedAsync(password: true);
 }

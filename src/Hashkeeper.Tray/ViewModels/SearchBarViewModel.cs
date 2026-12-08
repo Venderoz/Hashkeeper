@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Hashkeeper.Tray.Models;
 using Hashkeeper.Tray.Services.Clipboard;
+using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using System.Runtime.InteropServices;
 
@@ -10,12 +11,17 @@ namespace Hashkeeper.Tray.ViewModels;
 
 /// <summary>
 /// ViewModel for SearchBarWindow. Credential values are requested only
-/// after an explicit click and are never exposed as bindable properties.
+/// after an explicit copy and are never exposed as bindable properties.
 /// </summary>
+/// <remarks>
+/// Keyboard (HK-40, HK-41): the arrow keys move <see cref="SelectedEntry"/>, Enter copies its password,
+/// Ctrl+Enter its login, and the bar closes after a successful copy (<see cref="CloseRequested"/>).
+/// </remarks>
 public sealed class SearchBarViewModel : ObservableObject, IDisposable
 {
     private readonly ISearchBarVaultService _vaultService;
     private readonly IClipboardService _clipboardService;
+    private readonly IEntryWindowService _entryWindows;
 
     private CancellationTokenSource? _searchCancellation;
     private bool _isInitialized;
@@ -28,23 +34,49 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
     private bool _isBusy;
     private string? _statusMessage;
     private string? _errorMessage;
+    private SearchBarEntry? _selectedEntry;
 
     public SearchBarViewModel(
         ISearchBarVaultService vaultService,
-        IClipboardService clipboardService)
+        IClipboardService clipboardService,
+        IEntryWindowService entryWindows)
     {
         _vaultService = vaultService ?? throw new ArgumentNullException(nameof(vaultService));
         _clipboardService = clipboardService ?? throw new ArgumentNullException(nameof(clipboardService));
+        _entryWindows = entryWindows ?? throw new ArgumentNullException(nameof(entryWindows));
 
         CopyLoginCommand = new AsyncRelayCommand<SearchBarEntry>(CopyLoginAsync);
         CopyPasswordCommand = new AsyncRelayCommand<SearchBarEntry>(CopyPasswordAsync);
+        EditCommand = new RelayCommand<SearchBarEntry>(Edit);
+        AddNewCommand = new RelayCommand(AddNew);
     }
+
+    /// <summary>Raised when the bar should hide, e.g. after a copy or when another window opens.</summary>
+    public event EventHandler? CloseRequested;
 
     public ObservableCollection<SearchBarEntry> FilteredEntries { get; } = new();
 
     public IAsyncRelayCommand<SearchBarEntry> CopyLoginCommand { get; }
 
     public IAsyncRelayCommand<SearchBarEntry> CopyPasswordCommand { get; }
+
+    /// <summary>Opens the entry in the Vault Manager.</summary>
+    public IRelayCommand<SearchBarEntry> EditCommand { get; }
+
+    /// <summary>Opens Quick Add with the typed text as the name.</summary>
+    public IRelayCommand AddNewCommand { get; }
+
+    /// <summary>The highlighted result; Enter and Ctrl+Enter copy from it.</summary>
+    public SearchBarEntry? SelectedEntry
+    {
+        get => _selectedEntry;
+        set => SetProperty(ref _selectedEntry, value);
+    }
+
+    /// <summary>Text of the "add" suggestion shown when nothing matches.</summary>
+    public string AddNewText => string.IsNullOrWhiteSpace(SearchText)
+        ? "Add a new entry"
+        : $"Add “{SearchText.Trim()}” as a new entry";
 
     public string SearchText
     {
@@ -53,6 +85,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _searchText, value ?? string.Empty))
             {
+                OnPropertyChanged(nameof(AddNewText));
                 ScheduleSearch();
             }
         }
@@ -89,16 +122,12 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Called when the popup is first shown. Safe to call more than once.
+    /// Called each time the popup is shown: loads whether the vault has entries and the results
+    /// for the current text, so entries added since the last time appear.
     /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
-
-        if (_isInitialized)
-        {
-            return;
-        }
 
         _isInitialized = true;
         IsBusy = true;
@@ -193,6 +222,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
             }
 
             HasSearchResults = FilteredEntries.Count > 0;
+            SelectedEntry = FilteredEntries.FirstOrDefault();
         }
         finally
         {
@@ -203,17 +233,58 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Moves the highlight by <paramref name="delta"/> rows (arrow keys), staying within the results.</summary>
+    public void MoveSelection(int delta)
+    {
+        if (FilteredEntries.Count == 0)
+        {
+            return;
+        }
+
+        var index = SelectedEntry is null ? -1 : FilteredEntries.IndexOf(SelectedEntry);
+        index = Math.Clamp(index + delta, 0, FilteredEntries.Count - 1);
+        SelectedEntry = FilteredEntries[index];
+    }
+
+    /// <summary>Copies the password (Enter) or login (Ctrl+Enter) of the highlighted result and closes the bar.</summary>
+    public async Task CopySelectedAsync(bool password)
+    {
+        if (await CopyCredentialAsync(SelectedEntry, password))
+        {
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     private Task CopyLoginAsync(SearchBarEntry? entry) =>
         CopyCredentialAsync(entry, isPassword: false);
 
     private Task CopyPasswordAsync(SearchBarEntry? entry) =>
         CopyCredentialAsync(entry, isPassword: true);
 
-    private async Task CopyCredentialAsync(SearchBarEntry? entry, bool isPassword)
+    private void Edit(SearchBarEntry? entry)
+    {
+        if (entry is null || !Guid.TryParseExact(entry.Id, "D", out var id))
+        {
+            return;
+        }
+
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+        _entryWindows.ShowVaultManager(id);
+    }
+
+    private void AddNew()
+    {
+        var name = SearchText.Trim();
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+        _entryWindows.ShowQuickAdd(name.Length > 0 ? name : null);
+    }
+
+    /// <returns>Whether the value was copied.</returns>
+    private async Task<bool> CopyCredentialAsync(SearchBarEntry? entry, bool isPassword)
     {
         if (entry is null || _isDisposed)
         {
-            return;
+            return false;
         }
 
         ErrorMessage = null;
@@ -231,7 +302,7 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
                 StatusMessage = isPassword
                     ? "This entry has no password."
                     : "This entry has no login.";
-                return;
+                return false;
             }
 
             await _clipboardService.CopySensitiveTextAsync(value);
@@ -239,17 +310,20 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
             StatusMessage = isPassword
                 ? "Password copied. The clipboard will be cleared in 15 seconds."
                 : "Login copied. The clipboard will be cleared in 15 seconds.";
+            return true;
         }
         catch (InvalidOperationException ex)
             when (ex.InnerException is ExternalException)
         {
             ErrorMessage = "The clipboard is in use by another app. Try again.";
+            return false;
         }
         catch (Exception)
         {
             ErrorMessage = isPassword
                 ? "The password could not be copied. Check that the vault is unlocked."
                 : "The login could not be copied. Check that the vault is unlocked.";
+            return false;
         }
     }
 
