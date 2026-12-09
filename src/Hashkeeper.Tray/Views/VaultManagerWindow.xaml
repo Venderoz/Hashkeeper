@@ -21,43 +21,28 @@
         <converters:EnumEqualsConverter x:Key="EnumEquals" />
     </Window.Resources>
 
-    <Grid Margin="20">
+    <Grid Margin="24,20,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="320" />
-            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="32" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Top bar: search, filters (HK-47) and a new entry -->
-        <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,16">
+        <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
             <Button DockPanel.Dock="Right" Content="+ New entry" Command="{Binding NewEntryCommand}" Style="{StaticResource PrimaryButtonStyle}" />
-            <Grid Width="300" DockPanel.Dock="Left">
-                <TextBox x:Name="SearchInput"
-                         AutomationProperties.Name="Search entries"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-                <!-- Placeholder, visible only while the field is empty. -->
-                <TextBlock Text="Search entries…"
-                           Margin="11,0,0,0"
-                           VerticalAlignment="Center"
-                           IsHitTestVisible="False"
-                           Foreground="{StaticResource DisabledTextBrush}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text, ElementName=SearchInput}" Value="">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
-            <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+            <!-- Same width as the list below, so the two line up. -->
+            <TextBox x:Name="SearchInput"
+                     Width="320"
+                     DockPanel.Dock="Left"
+                     Tag="Search entries…"
+                     AutomationProperties.Name="Search entries"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+            <StackPanel Orientation="Horizontal" Margin="32,0,0,0" VerticalAlignment="Center">
                 <RadioButton Style="{StaticResource FilterChipStyle}"
                              IsChecked="{Binding Filter, Converter={StaticResource EnumEquals}, ConverterParameter=All}">
                     <TextBlock><Run Text="All " /><Run Text="{Binding AllCount, Mode=OneWay}" /></TextBlock>
@@ -86,21 +71,21 @@
                             <DockPanel>
                                 <Border DockPanel.Dock="Right" Style="{StaticResource BadgeStyle}"
                                         Visibility="{Binding IsReused, Converter={StaticResource BooleanToVisibility}}">
-                                    <TextBlock Text="reused" FontSize="11" Foreground="{StaticResource GoldBrush}" />
+                                    <TextBlock Text="reused" Style="{StaticResource BadgeTextStyle}" />
                                 </Border>
                                 <Border DockPanel.Dock="Right" Style="{StaticResource BadgeStyle}"
                                         Visibility="{Binding IsWeak, Converter={StaticResource BooleanToVisibility}}">
-                                    <TextBlock Text="weak" FontSize="11" Foreground="{StaticResource GoldBrush}" />
+                                    <TextBlock Text="weak" Style="{StaticResource BadgeTextStyle}" />
                                 </Border>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource CyanBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource EntryNameStyle}" VerticalAlignment="Center" />
                             </DockPanel>
-                            <TextBlock Text="{Binding WebsiteUrl}" FontSize="12" Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding WebsiteUrl}" Style="{StaticResource EntryUrlStyle}" />
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <TextBlock Text="No entries." Foreground="{StaticResource MutedTextBrush}" Margin="4,8,0,0">
+            <TextBlock Text="No entries." Foreground="{StaticResource MutedTextBrush}" Margin="2,8,0,0">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -115,7 +100,7 @@
         </Grid>
 
         <!-- Details: the selected entry, decrypted for editing (HK-46) -->
-        <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+        <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
             <Grid>
                 <TextBlock Text="Select an entry on the left, or add a new one."
                            Foreground="{StaticResource MutedTextBrush}">
@@ -131,41 +116,39 @@
                 </TextBlock>
 
                 <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BooleanToVisibility}}">
-                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Name" Margin="0,0,0,4" />
-                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name" FontSize="15" />
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Name" Margin="0,0,0,6" />
+                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name" FontSize="15" FontWeight="SemiBold" />
 
                     <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Website" />
-                    <TextBox Text="{Binding EditWebsiteUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Website" />
+                    <TextBox Text="{Binding EditWebsiteUrl, UpdateSourceTrigger=PropertyChanged}" Tag="https://" AutomationProperties.Name="Website" />
 
                     <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Login" />
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0" Command="{Binding CopyLoginCommand}" Style="{StaticResource SmallButtonStyle}" AutomationProperties.Name="Copy login" />
-                        <TextBox Text="{Binding EditLogin, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Login" />
+                        <Button DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0" Command="{Binding CopyLoginCommand}" Style="{StaticResource FieldButtonStyle}" AutomationProperties.Name="Copy login" />
+                        <TextBox Text="{Binding EditLogin, UpdateSourceTrigger=PropertyChanged}" Tag="E-mail or user name" AutomationProperties.Name="Login" />
                     </DockPanel>
 
                     <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Password" />
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Generate" Margin="6,0,0,0" Command="{Binding GeneratePasswordCommand}" Style="{StaticResource SmallButtonStyle}" />
-                        <Button DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0" Command="{Binding CopyPasswordCommand}" Style="{StaticResource SmallButtonStyle}" AutomationProperties.Name="Copy password" />
+                        <Button DockPanel.Dock="Right" Content="Generate" Margin="6,0,0,0" Command="{Binding GeneratePasswordCommand}" Style="{StaticResource FieldButtonStyle}" />
+                        <Button DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0" Command="{Binding CopyPasswordCommand}" Style="{StaticResource FieldButtonStyle}" AutomationProperties.Name="Copy password" />
                         <controls:RevealablePasswordBox x:Name="PasswordInput" PasswordChanged="OnPasswordChanged" />
                     </DockPanel>
 
                     <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Notes" />
-                    <TextBox Height="64"
-                             TextWrapping="Wrap"
-                             AcceptsReturn="True"
-                             VerticalScrollBarVisibility="Auto"
+                    <TextBox Height="88"
+                             Style="{StaticResource MultilineTextBoxStyle}"
                              AutomationProperties.Name="Notes"
                              Text="{Binding EditNotes, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Foreground="{StaticResource MutedTextBrush}" FontSize="12" Margin="0,8,0,0"
+                    <TextBlock Foreground="{StaticResource DisabledTextBrush}" FontSize="12" Margin="0,10,0,0"
                                Text="{Binding UpdatedAt, StringFormat=Updated {0:g}}" />
 
                     <TextBlock Style="{StaticResource HintStyle}" Text="{Binding StatusMessage}" Margin="0,10,0,0" />
                     <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" />
 
                     <!-- Delete asks for confirmation inline -->
-                    <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="8" BorderThickness="1"
+                    <Border Margin="0,16,0,0" Padding="14,10" CornerRadius="8" BorderThickness="1"
                             BorderBrush="{StaticResource ErrorBrush}"
                             Visibility="{Binding IsConfirmingDelete, Converter={StaticResource BooleanToVisibility}}">
                         <DockPanel>
@@ -177,7 +160,7 @@
                         </DockPanel>
                     </Border>
 
-                    <DockPanel Margin="0,16,0,0">
+                    <DockPanel Margin="0,20,0,0">
                         <Button DockPanel.Dock="Left" Content="Delete…" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButtonStyle}" />
                         <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="Save" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButtonStyle}" />
                     </DockPanel>

@@ -15,24 +15,24 @@
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource VaultWindowStyle}">
 
-    <StackPanel Margin="24">
+    <StackPanel Margin="28,24,28,28">
         <TextBlock Style="{StaticResource HeadingStyle}" Text="Create your vault" />
         <TextBlock Style="{StaticResource HintStyle}">
             Choose a Master Password. It encrypts everything stored in Hashkeeper
             and cannot be recovered if you forget it.
         </TextBlock>
 
-        <Label Content="_Master Password" Target="{Binding ElementName=PasswordInput}" />
+        <Label Content="_Master Password" Target="{Binding ElementName=PasswordInput}" Margin="0,0,0,6" />
         <controls:RevealablePasswordBox x:Name="PasswordInput" PasswordChanged="OnPasswordChanged" />
 
-        <Label Content="_Confirm Master Password" Target="{Binding ElementName=ConfirmationInput}" Margin="0,12,0,0" />
+        <Label Content="_Confirm Master Password" Target="{Binding ElementName=ConfirmationInput}" />
         <controls:RevealablePasswordBox x:Name="ConfirmationInput" PasswordChanged="OnConfirmationChanged" />
 
         <TextBlock Style="{StaticResource ValidationStyle}" Text="{Binding ValidationMessage}" />
         <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" />
         <ProgressBar Style="{StaticResource BusyStyle}" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <StackPanel Style="{StaticResource DialogButtonsStyle}">
             <Button Content="Create vault" Command="{Binding CreateCommand}" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}" />
             <Button Content="Cancel" IsCancel="True" Click="OnCancel" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
         </StackPanel>
