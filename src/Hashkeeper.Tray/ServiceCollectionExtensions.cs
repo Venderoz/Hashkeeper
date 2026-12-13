@@ -1,4 +1,5 @@
 using Hashkeeper.Tray.Services;
+using Hashkeeper.Tray.Services.AutoLock;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Hotkeys;
@@ -9,6 +10,7 @@ using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
 using Hashkeeper.Tray.Views;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Hashkeeper.Tray;
@@ -36,6 +38,14 @@ public static class ServiceCollectionExtensions
         // Holds the Vault Key while unlocked; the container disposes it on shutdown, which clears the key.
         services.AddSingleton<IVaultSession, VaultSession>();
         services.AddSingleton<IVaultWindowService, WpfVaultWindowService>();
+
+        // Auto-lock after inactivity (HK-49) and on Windows lock, sign-out and sleep (HK-50).
+        // Idle time from configuration (--AutoLock:IdleMinutes=5) until the settings window exists (HK-51).
+        services.AddSingleton(sp => AutoLockOptions.FromMinutes(
+            sp.GetService<IConfiguration>()?.GetValue<double?>("AutoLock:IdleMinutes")));
+        services.AddSingleton<IIdleTimeSource, Win32IdleTimeSource>();
+        services.AddSingleton<ISystemLockEvents, WindowsSystemLockEvents>();
+        services.AddSingleton<AutoLockService>();
 
         // Entries (HK-39): the only place that encrypts, decrypts and parses entries.
         services.AddSingleton(TimeProvider.System);
