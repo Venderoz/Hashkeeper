@@ -238,6 +238,31 @@ public sealed class LocalVaultStoreTests : IDisposable
         Assert.Equal(secret, decrypted);
     }
 
+    [Fact]
+    public void DeleteVault_RemovesTheFile_AndANewVaultCanBeCreated()
+    {
+        var store = new LocalVaultStore(_filePath);
+        store.SaveMetadata(NewMetadata());
+        store.SaveEntry(NewEntry());
+
+        store.DeleteVault();
+
+        Assert.False(File.Exists(_filePath));
+        Assert.False(store.VaultExists());
+
+        store.SaveMetadata(NewMetadata());
+        Assert.True(store.VaultExists());
+        Assert.Empty(store.LoadEntries());
+    }
+
+    [Fact]
+    public void DeleteVault_WithoutAVault_DoesNothing()
+    {
+        new LocalVaultStore(_filePath).DeleteVault();
+
+        Assert.False(File.Exists(_filePath));
+    }
+
     private static VaultMetadata NewMetadata() => new(
         "argon2id", 3, 65536, 1, RandomNumberGenerator.GetBytes(16), RandomNumberGenerator.GetBytes(73));
 

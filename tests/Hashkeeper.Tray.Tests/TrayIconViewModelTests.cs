@@ -8,6 +8,7 @@ public class TrayIconViewModelTests
     private readonly FakeSearchBarWindowService _searchBar = new();
     private readonly FakeSearchIndexService _searchIndex = new();
     private readonly FakeEntryWindowService _entryWindows = new();
+    private readonly FakeVaultWindowService _vaultWindows = new();
 
     [Fact]
     public void ExitCommand_ShutsTheAppDown()
@@ -96,5 +97,16 @@ public class TrayIconViewModelTests
         Assert.Equal([null], _entryWindows.VaultManagerEntries);
     }
 
-    private TrayIconViewModel NewViewModel(FakeVaultSession session) => new(_shutdown, session, _searchBar, _searchIndex, _entryWindows);
+    [Fact]
+    public void DeleteVaultCommand_OpensTheDeleteWindow()
+    {
+        var viewModel = NewViewModel(FakeVaultSession.CreateUnlocked());
+
+        viewModel.DeleteVaultCommand.Execute(null);
+
+        Assert.Equal(1, _vaultWindows.DeleteCalls);
+    }
+
+    private TrayIconViewModel NewViewModel(FakeVaultSession session) =>
+        new(_shutdown, session, _searchBar, _searchIndex, _entryWindows, _vaultWindows);
 }

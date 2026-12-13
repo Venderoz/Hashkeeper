@@ -96,31 +96,10 @@ public sealed class VaultSession(ILocalVaultStore store) : IVaultSession, IDispo
         var metadata = store.LoadMetadata()
             ?? throw new InvalidOperationException("No vault exists yet.");
 
-        // Unknown KDF or unsupported parameters count as corrupted data: same answer as a wrong password.
-        if (metadata.Kdf != KdfName || metadata.KdfParallelism != 1)
+        var unwrapped = TryUnwrapVaultKey(metadata, masterPassword);
+        if (unwrapped is null)
         {
             return false;
-        }
-
-        byte[]? masterKey = null;
-        byte[]? wrapKey = null;
-        byte[] unwrapped;
-        try
-        {
-            masterKey = Argon2idMasterKeyDeriver.DeriveMasterKey(
-                masterPassword, metadata.KdfSalt, metadata.KdfIterations, metadata.KdfMemoryKiB);
-            wrapKey = HkdfSubkeyDeriver.DeriveWrapKey(masterKey);
-            unwrapped = VaultKeyWrapper.Unwrap(metadata.WrappedVaultKey, wrapKey);
-        }
-        catch (Exception ex) when (ex is CryptographicException or ArgumentException)
-        {
-            // Wrong password, tampered data, or stored KDF parameters out of range (downgrade or DoS attempt).
-            return false;
-        }
-        finally
-        {
-            ZeroIfNotNull(masterKey);
-            ZeroIfNotNull(wrapKey);
         }
 
         var vaultKey = NewPinnedKey();
@@ -129,6 +108,59 @@ public sealed class VaultSession(ILocalVaultStore store) : IVaultSession, IDispo
 
         SetVaultKey(vaultKey);
         return true;
+    }
+
+    public bool DeleteVault(string masterPassword)
+    {
+        ArgumentNullException.ThrowIfNull(masterPassword);
+
+        var metadata = store.LoadMetadata()
+            ?? throw new InvalidOperationException("No vault exists.");
+
+        var unwrapped = TryUnwrapVaultKey(metadata, masterPassword);
+        if (unwrapped is null)
+        {
+            return false;
+        }
+
+        CryptographicOperations.ZeroMemory(unwrapped);
+
+        Lock();
+        store.DeleteVault();
+
+        // VaultExists changed too (the tray menu offers "Create vault…" again).
+        LockStateChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>The unwrapped Vault Key, or <see langword="null"/> if the password is wrong or the data is invalid.</summary>
+    private static byte[]? TryUnwrapVaultKey(VaultMetadata metadata, string masterPassword)
+    {
+        // Unknown KDF or unsupported parameters count as corrupted data: same answer as a wrong password.
+        if (metadata.Kdf != KdfName || metadata.KdfParallelism != 1)
+        {
+            return null;
+        }
+
+        byte[]? masterKey = null;
+        byte[]? wrapKey = null;
+        try
+        {
+            masterKey = Argon2idMasterKeyDeriver.DeriveMasterKey(
+                masterPassword, metadata.KdfSalt, metadata.KdfIterations, metadata.KdfMemoryKiB);
+            wrapKey = HkdfSubkeyDeriver.DeriveWrapKey(masterKey);
+            return VaultKeyWrapper.Unwrap(metadata.WrappedVaultKey, wrapKey);
+        }
+        catch (Exception ex) when (ex is CryptographicException or ArgumentException)
+        {
+            // Wrong password, tampered data, or stored KDF parameters out of range (downgrade or DoS attempt).
+            return null;
+        }
+        finally
+        {
+            ZeroIfNotNull(masterKey);
+            ZeroIfNotNull(wrapKey);
+        }
     }
 
     public void Lock()
