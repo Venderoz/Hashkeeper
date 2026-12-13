@@ -1,8 +1,9 @@
-﻿using System.Windows;
+using System.Windows;
 using H.NotifyIcon;
 using H.NotifyIcon.Core;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.SearchBar;
+using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,9 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        var builder = Host.CreateApplicationBuilder(e.Args);
+        // Started by Windows at sign-in ("Start with Windows"): stay in the tray, locked, without a window.
+        var autoStarted = e.Args.Any(IsAutoStartArgument);
+        var builder = Host.CreateApplicationBuilder(e.Args.Where(a => !IsAutoStartArgument(a)).ToArray());
         builder.Services.AddTrayServices(builder.Configuration["VaultPath"]);
         _host = builder.Build();
         _host.Start();
@@ -38,8 +41,14 @@ public partial class App : Application
         RegisterSearchBarHotkey(_host.Services, _trayIcon);
 
         // First run: create the vault. Otherwise: ask for the Master Password right away.
-        _host.Services.GetRequiredService<IVaultWindowService>().ShowCreateOrUnlock();
+        if (!autoStarted)
+        {
+            _host.Services.GetRequiredService<IVaultWindowService>().ShowCreateOrUnlock();
+        }
     }
+
+    private static bool IsAutoStartArgument(string arg) =>
+        string.Equals(arg, RegistryStartupRegistration.AutoStartArgument, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Opens and closes the search bar with the global hotkey (HK-19).</summary>
     private static void RegisterSearchBarHotkey(IServiceProvider services, TaskbarIcon trayIcon)

@@ -4,6 +4,7 @@ using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
+using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.ViewModels;
@@ -20,6 +21,7 @@ namespace Hashkeeper.Tray.ViewModels;
 public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
 {
     private readonly IShutdownService _shutdownService;
+    private readonly IStartupRegistration _startup;
     private readonly IVaultSession _session;
     private readonly ISearchBarWindowService _searchBar;
     private readonly ISearchIndexService _searchIndex;
@@ -27,12 +29,14 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
 
     public TrayIconViewModel(
         IShutdownService shutdownService,
+        IStartupRegistration startup,
         IVaultSession session,
         ISearchBarWindowService searchBar,
         ISearchIndexService searchIndex,
         IEntryWindowService entryWindows)
     {
         _shutdownService = shutdownService;
+        _startup = startup;
         _session = session;
         _searchBar = searchBar;
         _searchIndex = searchIndex;
@@ -57,6 +61,30 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
 
     /// <summary>Menu text for opening the vault: create it on first run, otherwise unlock it.</summary>
     public string OpenVaultHeader => _session.VaultExists ? "Unlock vault…" : "Create vault…";
+
+    /// <summary>"Start with Windows" in the menu: registers the app to start at sign-in, locked in the tray.</summary>
+    public bool StartWithWindows
+    {
+        get => _startup.IsEnabled;
+        set
+        {
+            if (value == _startup.IsEnabled)
+            {
+                return;
+            }
+
+            try
+            {
+                _startup.SetEnabled(value);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+            {
+                // Windows refused the change; the check mark below shows the real state again.
+            }
+
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>
     /// Opens the search bar if the vault is unlocked, otherwise the create or unlock window

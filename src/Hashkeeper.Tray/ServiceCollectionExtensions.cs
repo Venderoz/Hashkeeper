@@ -5,6 +5,7 @@ using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Passwords;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
+using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
@@ -52,6 +53,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISearchIndexService, SearchIndexService>();
         services.AddSingleton<ISearchBarVaultService, SearchBarVaultService>();
         services.AddSingleton<IClipboardService, WpfClipboardService>();
+
+        // "Start with Windows" in the tray menu.
+        services.AddSingleton<IStartupRegistration, RegistryStartupRegistration>();
 
         // View models
         services.AddSingleton<TrayIconViewModel>();

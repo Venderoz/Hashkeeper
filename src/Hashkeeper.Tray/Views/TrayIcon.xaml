@@ -35,6 +35,10 @@
                           Command="{Binding LockVaultCommand}"
                           Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
                 <Separator />
+                <!-- Starts at sign-in, locked in the tray (HKCU Run key); off until the user turns it on. -->
+                <MenuItem Header="Start with Windows"
+                          IsCheckable="True"
+                          IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
                 <MenuItem Header="Exit" Command="{Binding ExitCommand}" />
             </ContextMenu>
         </tb:TaskbarIcon.ContextMenu>
