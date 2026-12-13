@@ -1,6 +1,7 @@
 using System.Windows;
 using H.NotifyIcon;
 using H.NotifyIcon.Core;
+using Hashkeeper.Tray.Services.AutoLock;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Startup;
@@ -30,6 +31,9 @@ public partial class App : Application
         builder.Services.AddTrayServices(builder.Configuration["VaultPath"]);
         _host = builder.Build();
         _host.Start();
+
+        // Runs on the UI thread, so auto-locks close the windows from there (HK-49, HK-50).
+        _host.Services.GetRequiredService<AutoLockService>().Start();
 
         _trayIcon = (TaskbarIcon)FindResource("TrayIcon");
         _trayIcon.DataContext = _host.Services.GetRequiredService<TrayIconViewModel>();

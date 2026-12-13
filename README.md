@@ -300,7 +300,7 @@ The detailed layout of each project will be documented once the code exists.
 - [x] Tray: create / unlock local vault, search bar, Quick Add, clipboard clearing
 - [x] Vault Manager: view, edit, delete entries
 - [x] Local audit: weak & reused passwords
-- [ ] Auto-lock (inactivity, Windows lock, sleep)
+- [x] Auto-lock (inactivity, Windows lock, sleep)
 - [x] Password generator
 - [ ] Encrypted export / import
 
@@ -364,6 +364,11 @@ dotnet run --project src/Hashkeeper.Tray -- --VaultPath=C:\temp\test-vault.db
 - On every later start, the **Unlock** window asks for the Master Password. A wrong password shows *Wrong Master Password.* and the vault stays locked.
 - **Cancel** (or Esc) leaves Hashkeeper in the tray, locked. Unlock later with a left click on the tray icon or **Unlock vault…** in its menu.
 - **Lock vault** in the tray menu locks immediately: the key is cleared from memory and every window that shows entries closes. Exiting the app also locks the vault.
+- **Auto-lock:** the vault also locks by itself
+  - after **15 minutes without keyboard or mouse input** anywhere in Windows (typing in other apps keeps it open),
+  - when you **lock Windows** (Win+L), sign out, or the computer goes to **sleep** or hibernates.
+
+  Until the settings window exists, the idle time is set on the command line: `--AutoLock:IdleMinutes=5` (`0` turns the idle lock off; locking with Windows always stays on).
 - The tray icon's tooltip shows whether the vault is locked or unlocked.
 
 ### Everyday use: the search bar
@@ -424,11 +429,12 @@ Tick **Start with Windows** in the tray menu to start Hashkeeper when you sign i
 
 - The vault is a single file: `%LOCALAPPDATA%\Hashkeeper\vault.db`. Entries are encrypted inside it (see [Security model](#security-model) and [`docs/crypto.md`](docs/crypto.md)); the file is useless without the Master Password.
 - **Backup:** close Hashkeeper and copy `vault.db` somewhere safe. Encrypted export / import inside the app is planned.
-- **Start over / delete the vault:** exit Hashkeeper and delete `vault.db`. The next start shows *Create vault* again. All entries in that file are lost.
+- **Delete the vault:** while unlocked, choose **Delete vault…** in the tray menu and enter your Master Password to confirm. The vault file and all entries are deleted permanently and *Create vault* opens, so you can start over. Enter never confirms this window; you have to click **Delete vault**.
+- **Forgot the Master Password?** The vault cannot be opened or recovered. Exit Hashkeeper and delete `vault.db` to start over; all entries in it are lost.
 
 ### Not available yet
 
-Auto-lock after inactivity or on Windows lock (HK-49, HK-50), settings such as the hotkey and timeouts (HK-51), encrypted export / import (HK-52), changing the Master Password (HK-53), deleting the vault from the app (HK-73), and everything in [sync mode](#sync-mode-opt-in).
+Settings such as the hotkey and the auto-lock time (HK-51), encrypted export / import (HK-52), changing the Master Password (HK-53), and everything in [sync mode](#sync-mode-opt-in).
 
 ---
 

@@ -236,6 +236,46 @@ public class VaultSessionTests
         return store;
     }
 
+    [Fact]
+    public void DeleteVault_WithRightPassword_LocksAndDeletes()
+    {
+        var store = new InMemoryVaultStore();
+        var session = new VaultSession(store);
+        session.CreateVault(Password);
+        var events = 0;
+        session.LockStateChanged += (_, _) => events++;
+
+        Assert.True(session.DeleteVault(Password));
+
+        Assert.False(session.IsUnlocked);
+        Assert.False(session.VaultExists);
+        Assert.Equal(1, store.DeleteCalls);
+        Assert.True(events >= 1);
+        Assert.Throws<InvalidOperationException>(() => session.WithVaultKey(_ => 0));
+    }
+
+    [Fact]
+    public void DeleteVault_WithWrongPassword_KeepsEverything()
+    {
+        var store = new InMemoryVaultStore();
+        var session = new VaultSession(store);
+        session.CreateVault(Password);
+
+        Assert.False(session.DeleteVault("not the master password"));
+
+        Assert.True(session.IsUnlocked);
+        Assert.True(session.VaultExists);
+        Assert.Equal(0, store.DeleteCalls);
+    }
+
+    [Fact]
+    public void DeleteVault_WithoutAVault_Throws()
+    {
+        var session = new VaultSession(new InMemoryVaultStore());
+
+        Assert.Throws<InvalidOperationException>(() => session.DeleteVault(Password));
+    }
+
     private sealed class InMemoryVaultStore : ILocalVaultStore
     {
         private readonly Dictionary<Guid, StoredEntry> _entries = [];
@@ -255,5 +295,14 @@ public class VaultSessionTests
             [.. _entries.Values.Where(e => includeDeleted || !e.IsDeleted).OrderBy(e => e.Id.ToString("D"))];
 
         public void SaveEntry(StoredEntry entry) => _entries[entry.Id] = entry;
+
+        public int DeleteCalls { get; private set; }
+
+        public void DeleteVault()
+        {
+            DeleteCalls++;
+            _metadata = null;
+            _entries.Clear();
+        }
     }
 }

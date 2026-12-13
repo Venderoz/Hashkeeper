@@ -9,4 +9,10 @@ public interface IVaultWindowService
     /// Does nothing if the vault is already unlocked; brings an already open window to the front.
     /// </summary>
     void ShowCreateOrUnlock();
+
+    /// <summary>
+    /// Shows the window that deletes the vault after asking for the Master Password (HK-73); after a
+    /// deletion the create-vault window opens. Does nothing while the vault is locked.
+    /// </summary>
+    void ShowDeleteVault();
 }

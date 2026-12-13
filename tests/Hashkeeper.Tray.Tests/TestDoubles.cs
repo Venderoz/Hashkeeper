@@ -81,6 +81,10 @@ internal sealed class FakeVaultWindowService : IVaultWindowService
     public int ShowCalls { get; private set; }
 
     public void ShowCreateOrUnlock() => ShowCalls++;
+
+    public int DeleteCalls { get; private set; }
+
+    public void ShowDeleteVault() => DeleteCalls++;
 }
 
 internal sealed class FakeEntryWindowService : IEntryWindowService
@@ -203,6 +207,33 @@ internal sealed class FakeVaultSession : IVaultSession, IDisposable
 
     public void Lock() => SetUnlocked(false);
 
+    public bool DeleteVault(string masterPassword)
+    {
+        if (FailWith is not null)
+        {
+            throw FailWith;
+        }
+
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_password is null)
+            {
+                throw new InvalidOperationException("No vault exists.");
+            }
+
+            if (masterPassword != _password)
+            {
+                return false;
+            }
+
+            _password = null;
+        }
+
+        SetUnlocked(false);
+        return true;
+    }
+
     /// <summary>Allows a test to simulate a lock/unlock transition and raise the session event.</summary>
     public void SetUnlocked(bool value)
     {
@@ -296,6 +327,14 @@ internal sealed class FakeLocalVaultStore : ILocalVaultStore
         lock (_gate)
         {
             _entries[entry.Id] = entry;
+        }
+    }
+
+    public void DeleteVault()
+    {
+        lock (_gate)
+        {
+            _entries.Clear();
         }
     }
 }

@@ -1,0 +1,38 @@
+<Window x:Class="Hashkeeper.Tray.Views.DeleteVaultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Hashkeeper.Tray.ViewModels"
+        xmlns:controls="clr-namespace:Hashkeeper.Tray.Views.Controls"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:DeleteVaultViewModel}"
+        Title="Hashkeeper – Delete vault"
+        Icon="/Assets/hashkeeper.ico"
+        Width="420"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource VaultWindowStyle}">
+
+    <StackPanel Margin="28,24,28,28">
+        <TextBlock Style="{StaticResource HeadingStyle}" Text="Delete your vault" Foreground="{StaticResource ErrorBrush}" />
+
+        <!-- What is lost; the Master Password is checked again, so an unlocked vault cannot be wiped by accident. -->
+        <Border Padding="14,10" CornerRadius="8" BorderThickness="1" BorderBrush="{StaticResource ErrorBrush}" Margin="0,0,0,4">
+            <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" LineHeight="19" />
+        </Border>
+
+        <Label Content="Enter your _Master Password to confirm" Target="{Binding ElementName=PasswordInput}" />
+        <controls:RevealablePasswordBox x:Name="PasswordInput" PasswordChanged="OnPasswordChanged" />
+
+        <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" />
+        <ProgressBar Style="{StaticResource BusyStyle}" />
+
+        <!-- No default button: Enter never deletes the vault; the user has to click Delete. -->
+        <StackPanel Style="{StaticResource DialogButtonsStyle}">
+            <Button Content="Delete vault" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButtonStyle}" />
+            <Button Content="Cancel" IsCancel="True" Click="OnCancel" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -185,6 +185,26 @@ public sealed class LocalVaultStore : ILocalVaultStore
         IsDeleted: reader.GetInt64(3) != 0,
         EncryptedData: (byte[])reader[4]);
 
+    public void DeleteVault()
+    {
+        lock (_initLock)
+        {
+            // Pooling is off, but clear any pool anyway so no handle keeps the file open.
+            SqliteConnection.ClearAllPools();
+
+            foreach (var path in new[] { FilePath, FilePath + "-wal", FilePath + "-shm", FilePath + "-journal" })
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+
+            // A new vault created afterwards gets a fresh file and schema.
+            _initialized = false;
+        }
+    }
+
     private SqliteConnection Open()
     {
         EnsureInitialized();
