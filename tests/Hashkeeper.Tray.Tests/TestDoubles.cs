@@ -12,6 +12,7 @@ using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
+using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
 
@@ -526,5 +527,24 @@ internal sealed class FakeClipboardService : IClipboardService
         LastCopiedText = text;
         CopyCalls++;
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Records what the tray menu turns on and off, instead of writing to the registry.</summary>
+internal sealed class FakeStartupRegistration : IStartupRegistration
+{
+    public bool IsEnabled { get; set; }
+
+    /// <summary>When set, SetEnabled throws it, e.g. to simulate a policy that blocks the Run key.</summary>
+    public Exception? FailWith { get; set; }
+
+    public void SetEnabled(bool enabled)
+    {
+        if (FailWith is not null)
+        {
+            throw FailWith;
+        }
+
+        IsEnabled = enabled;
     }
 }

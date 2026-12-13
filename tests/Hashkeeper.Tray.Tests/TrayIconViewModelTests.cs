@@ -5,6 +5,7 @@ namespace Hashkeeper.Tray.Tests;
 public class TrayIconViewModelTests
 {
     private readonly FakeShutdownService _shutdown = new();
+    private readonly FakeStartupRegistration _startup = new();
     private readonly FakeSearchBarWindowService _searchBar = new();
     private readonly FakeSearchIndexService _searchIndex = new();
     private readonly FakeEntryWindowService _entryWindows = new();
@@ -98,6 +99,34 @@ public class TrayIconViewModelTests
     }
 
     [Fact]
+    public void StartWithWindows_ReadsAndChangesTheRegistration()
+    {
+        var viewModel = NewViewModel(new FakeVaultSession());
+        Assert.False(viewModel.StartWithWindows);
+
+        viewModel.StartWithWindows = true;
+        Assert.True(_startup.IsEnabled);
+        Assert.True(viewModel.StartWithWindows);
+
+        viewModel.StartWithWindows = false;
+        Assert.False(_startup.IsEnabled);
+    }
+
+    [Fact]
+    public void StartWithWindows_WhenWindowsRefuses_KeepsTheRealStateAndNotifies()
+    {
+        _startup.FailWith = new UnauthorizedAccessException("blocked by policy");
+        var viewModel = NewViewModel(new FakeVaultSession());
+        var changed = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        viewModel.StartWithWindows = true;
+
+        Assert.False(viewModel.StartWithWindows);
+        Assert.Contains(nameof(TrayIconViewModel.StartWithWindows), changed);
+    }
+
+    [Fact]
     public void DeleteVaultCommand_OpensTheDeleteWindow()
     {
         var viewModel = NewViewModel(FakeVaultSession.CreateUnlocked());
@@ -108,5 +137,5 @@ public class TrayIconViewModelTests
     }
 
     private TrayIconViewModel NewViewModel(FakeVaultSession session) =>
-        new(_shutdown, session, _searchBar, _searchIndex, _entryWindows, _vaultWindows);
+        new(_shutdown, _startup, session, _searchBar, _searchIndex, _entryWindows, _vaultWindows);
 }

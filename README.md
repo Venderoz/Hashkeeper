@@ -421,6 +421,10 @@ Open it with **Open Vault Manager** in the tray menu, or with the pencil next to
 | Quick Add, Create vault, Unlock | **Enter** / **Esc** | Save or confirm / cancel |
 | Vault Manager | **Ctrl+S** / **Esc** | Save the entry / close |
 
+### Start with Windows
+
+Tick **Start with Windows** in the tray menu to start Hashkeeper when you sign in. It then starts **locked and quietly in the tray**: no window pops up after sign-in; unlock it when you need it (hotkey or tray icon). Untick it to stop. The setting is per Windows user and needs no administrator rights.
+
 ### Where your data is
 
 - The vault is a single file: `%LOCALAPPDATA%\Hashkeeper\vault.db`. Entries are encrypted inside it (see [Security model](#security-model) and [`docs/crypto.md`](docs/crypto.md)); the file is useless without the Master Password.
