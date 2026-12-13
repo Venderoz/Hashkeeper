@@ -30,4 +30,8 @@ public interface ILocalVaultStore
 
     /// <summary>Inserts the entry or replaces the stored entry with the same ID.</summary>
     void SaveEntry(StoredEntry entry);
+
+    /// <summary>Deletes the vault file and its metadata and entries, permanently (HK-73).</summary>
+    /// <remarks>Does nothing if there is no vault. A vault can be created again afterwards.</remarks>
+    void DeleteVault();
 }

@@ -34,6 +34,9 @@
                 <MenuItem Header="Lock vault"
                           Command="{Binding LockVaultCommand}"
                           Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
+                <MenuItem Header="Delete vault…"
+                          Command="{Binding DeleteVaultCommand}"
+                          Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
                 <Separator />
                 <MenuItem Header="Exit" Command="{Binding ExitCommand}" />
             </ContextMenu>

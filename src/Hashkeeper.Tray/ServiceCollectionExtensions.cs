@@ -70,6 +70,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<SearchBarViewModel>();
         services.AddTransient<QuickAddViewModel>();
         services.AddTransient<VaultManagerViewModel>();
+        services.AddTransient<DeleteVaultViewModel>();
 
         // Windows: the create and unlock windows are new each time; the search bar service keeps
         // one SearchBarWindow, hides it instead of closing it, and replaces it after the vault locks.
@@ -78,6 +79,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<SearchBarWindow>();
         services.AddTransient<QuickAddWindow>();
         services.AddTransient<VaultManagerWindow>();
+        services.AddTransient<DeleteVaultWindow>();
 
         return services;
     }
