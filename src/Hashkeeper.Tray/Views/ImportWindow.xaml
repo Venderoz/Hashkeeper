@@ -1,0 +1,43 @@
+<Window x:Class="Hashkeeper.Tray.Views.ImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Hashkeeper.Tray.ViewModels"
+        xmlns:controls="clr-namespace:Hashkeeper.Tray.Views.Controls"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:ImportViewModel}"
+        Title="Hashkeeper – Import entries"
+        Icon="/Assets/hashkeeper.ico"
+        Width="460"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource VaultWindowStyle}">
+
+    <StackPanel Margin="28,24,28,28">
+        <TextBlock Style="{StaticResource HeadingStyle}" Text="Import entries" />
+        <TextBlock Style="{StaticResource HintStyle}">
+            Adds the entries of a Hashkeeper export file to this vault. Entries that are already here
+            with exactly the same values are skipped, so importing a file twice adds nothing.
+        </TextBlock>
+
+        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="File" Margin="0,0,0,6" />
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Choose…" Margin="8,0,0,0" Command="{Binding ChooseFileCommand}" Style="{StaticResource FieldButtonStyle}" />
+            <TextBox IsReadOnly="True" Text="{Binding FilePath, Mode=OneWay}" Tag="Choose an .hkexport file" AutomationProperties.Name="File" />
+        </DockPanel>
+
+        <Label Content="_Export password" Target="{Binding ElementName=PasswordInput}" />
+        <controls:RevealablePasswordBox x:Name="PasswordInput" PasswordChanged="OnPasswordChanged" />
+
+        <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" />
+        <TextBlock Style="{StaticResource HintStyle}" Text="{Binding ResultMessage}" Foreground="{StaticResource CyanBrush}" Margin="0,12,0,0" />
+        <ProgressBar Style="{StaticResource BusyStyle}" />
+
+        <StackPanel Style="{StaticResource DialogButtonsStyle}">
+            <Button Content="Import" Command="{Binding ImportCommand}" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}" />
+            <Button Content="{Binding CloseText}" IsCancel="True" Click="OnClose" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

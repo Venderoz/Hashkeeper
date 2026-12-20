@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Hashkeeper.Crypto;
 using Hashkeeper.Tray.Models;
 using Hashkeeper.Tray.Services;
+using Hashkeeper.Tray.Services.Backup;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
@@ -641,4 +642,33 @@ internal sealed class FakeGlobalHotkey : IGlobalHotkey
     public void Unregister() => Registered = null;
 
     public void Press() => Pressed?.Invoke(this, EventArgs.Empty);
+}
+
+internal sealed class FakeBackupWindowService : IBackupWindowService
+{
+    public int ExportCalls { get; private set; }
+
+    public int ImportCalls { get; private set; }
+
+    public void ShowExport() => ExportCalls++;
+
+    public void ShowImport() => ImportCalls++;
+}
+
+/// <summary>Returns the configured paths instead of showing Windows file dialogs.</summary>
+internal sealed class FakeFileDialogService : IFileDialogService
+{
+    public string? ExportPath { get; set; }
+
+    public string? ImportPath { get; set; }
+
+    public string? SuggestedName { get; private set; }
+
+    public string? PickExportFile(string suggestedName)
+    {
+        SuggestedName = suggestedName;
+        return ExportPath;
+    }
+
+    public string? PickImportFile() => ImportPath;
 }

@@ -225,6 +225,8 @@ A failure MUST be reported as a corrupted entry; it MUST NOT abort decryption of
 | `hashkeeper:v1:vault-key-wrap` | HKDF `info` | §5 |
 | `hashkeeper:vault-key:v1` | AEAD associated data | §6 |
 | `hashkeeper:entry:v1:<entryId>` | AEAD associated data | §7 |
+| `hashkeeper:v1:export-key` | HKDF `info` | §10.1 |
+| `hashkeeper:export:v1` | AEAD associated data | §10.1 |
 
 Each label is used for exactly one purpose. New purposes MUST get a new label.
 
@@ -250,6 +252,27 @@ Each label is used for exactly one purpose. New purposes MUST get a new label.
 
 ### Lock
 Clear `vaultKey` and all decrypted entries from memory.
+
+### 10.1 Encrypted export and import (HK-52)
+
+An export file holds all entries, protected with an **export password** the user chooses at export time (at least 12 characters). It does not depend on the Master Password or the Vault Key, so it can be imported into another vault or on another device.
+
+1. Generate a fresh 16-byte salt and derive `passwordKey = Argon2id(exportPassword, salt)` with the current default parameters (§4, NFKC included).
+2. `exportKey = HKDF-SHA256(ikm = passwordKey, salt = empty, info = "hashkeeper:v1:export-key", L = 32)`.
+3. Plaintext: UTF-8 JSON `{"exportedAt": "<ISO-8601 UTC>", "entries": [{"name", "websiteUrl", "login", "password", "notes"}, …]}`, entries in the §7.1 field names.
+4. `data = 0x01 || nonce (24) || XChaCha20-Poly1305(exportKey, nonce, plaintext, AD = "hashkeeper:export:v1")` with a fresh random nonce.
+5. The file is UTF-8 JSON, all binary values Base64 (§3):
+
+```json
+{
+  "format": "hashkeeper-export",
+  "version": 1,
+  "kdf": { "name": "argon2id", "iterations": 3, "memoryKiB": 65536, "parallelism": 1, "salt": "<base64>" },
+  "data": "<base64>"
+}
+```
+
+**Import** validates `format`, `version` and the KDF descriptor exactly as §4.2 (unknown values or parameters out of range = invalid file), derives `exportKey` and decrypts. A wrong password and a tampered file give the same error. Each entry is added as a **new** entry (new ID, version 1, encrypted with the importing vault's Vault Key as in §7); an entry whose name, website, login, password and notes all equal an existing one is skipped, so importing the same file twice adds nothing. `passwordKey`, `exportKey` and the decrypted plaintext are cleared after use (§11).
 
 ## 11. Memory hygiene
 
