@@ -34,7 +34,7 @@
 
         <!-- Top bar: search, filters (HK-47) and a new entry -->
         <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
-            <Button DockPanel.Dock="Right" Content="&#xE713;" Margin="8,0,0,0" Width="36" Command="{Binding OpenSettingsCommand}"
+            <Button DockPanel.Dock="Right" Content="&#xE713;" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding OpenSettingsCommand}"
                     FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Style="{StaticResource FieldButtonStyle}"
                     ToolTip="Settings" AutomationProperties.Name="Settings" />
             <Button DockPanel.Dock="Right" Content="+ New entry" Command="{Binding NewEntryCommand}" Style="{StaticResource PrimaryButtonStyle}" />
