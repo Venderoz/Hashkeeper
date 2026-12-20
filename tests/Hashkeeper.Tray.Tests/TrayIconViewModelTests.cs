@@ -1,3 +1,5 @@
+using System.Windows.Input;
+using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.ViewModels;
 
 namespace Hashkeeper.Tray.Tests;
@@ -5,7 +7,8 @@ namespace Hashkeeper.Tray.Tests;
 public class TrayIconViewModelTests
 {
     private readonly FakeShutdownService _shutdown = new();
-    private readonly FakeStartupRegistration _startup = new();
+    private readonly FakeSettingsService _settings = new();
+    private readonly FakeSettingsWindowService _settingsWindow = new();
     private readonly FakeSearchBarWindowService _searchBar = new();
     private readonly FakeSearchIndexService _searchIndex = new();
     private readonly FakeEntryWindowService _entryWindows = new();
@@ -99,43 +102,29 @@ public class TrayIconViewModelTests
     }
 
     [Fact]
-    public void StartWithWindows_ReadsAndChangesTheRegistration()
+    public void OpenSettingsCommand_OpensTheSettingsWindow()
     {
         var viewModel = NewViewModel(new FakeVaultSession());
-        Assert.False(viewModel.StartWithWindows);
 
-        viewModel.StartWithWindows = true;
-        Assert.True(_startup.IsEnabled);
-        Assert.True(viewModel.StartWithWindows);
+        viewModel.OpenSettingsCommand.Execute(null);
 
-        viewModel.StartWithWindows = false;
-        Assert.False(_startup.IsEnabled);
+        Assert.Equal(1, _settingsWindow.ShowCalls);
     }
 
     [Fact]
-    public void StartWithWindows_WhenWindowsRefuses_KeepsTheRealStateAndNotifies()
+    public void SearchHotkeyText_FollowsTheSettings()
     {
-        _startup.FailWith = new UnauthorizedAccessException("blocked by policy");
         var viewModel = NewViewModel(new FakeVaultSession());
         var changed = new List<string?>();
         viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal("Ctrl+Shift+Space", viewModel.SearchHotkeyText);
 
-        viewModel.StartWithWindows = true;
+        _settings.Save(_settings.Current with { Hotkey = new HotkeyGesture(ModifierKeys.Alt, Key.K) });
 
-        Assert.False(viewModel.StartWithWindows);
-        Assert.Contains(nameof(TrayIconViewModel.StartWithWindows), changed);
-    }
-
-    [Fact]
-    public void DeleteVaultCommand_OpensTheDeleteWindow()
-    {
-        var viewModel = NewViewModel(FakeVaultSession.CreateUnlocked());
-
-        viewModel.DeleteVaultCommand.Execute(null);
-
-        Assert.Equal(1, _vaultWindows.DeleteCalls);
+        Assert.Equal("Alt+K", viewModel.SearchHotkeyText);
+        Assert.Contains(nameof(TrayIconViewModel.SearchHotkeyText), changed);
     }
 
     private TrayIconViewModel NewViewModel(FakeVaultSession session) =>
-        new(_shutdown, _startup, session, _searchBar, _searchIndex, _entryWindows, _vaultWindows);
+        new(_shutdown, _settingsWindow, _settings, session, _searchBar, _searchIndex, _entryWindows, _vaultWindows);
 }

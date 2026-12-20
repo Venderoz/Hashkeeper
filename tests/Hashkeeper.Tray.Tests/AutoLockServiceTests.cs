@@ -87,6 +87,20 @@ public sealed class AutoLockServiceTests : IDisposable
         Assert.True(_session.IsUnlocked);
     }
 
+    [Fact]
+    public void TimeoutChangedLater_AppliesAtTheNextCheck()
+    {
+        var timeout = TimeSpan.Zero;
+        using var service = new AutoLockService(_session, _idle, _systemEvents, () => timeout, TimeProvider.System);
+        _idle.Value = TimeSpan.FromMinutes(10);
+        Assert.False(service.CheckIdle());
+
+        timeout = TimeSpan.FromMinutes(5);
+
+        Assert.True(service.CheckIdle());
+        Assert.False(_session.IsUnlocked);
+    }
+
     [Theory]
     [InlineData(null, 15)]
     [InlineData(5.0, 5)]
@@ -98,7 +112,7 @@ public sealed class AutoLockServiceTests : IDisposable
     }
 
     private AutoLockService NewService(TimeSpan timeout) =>
-        new(_session, _idle, _systemEvents, new AutoLockOptions(timeout), TimeProvider.System);
+        new(_session, _idle, _systemEvents, () => timeout, TimeProvider.System);
 
     private sealed class FakeIdleTime : IIdleTimeSource
     {
