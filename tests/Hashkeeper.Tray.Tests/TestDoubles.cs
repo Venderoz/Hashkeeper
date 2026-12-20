@@ -17,6 +17,7 @@ using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Storage;
+using Hashkeeper.Tray.Services.Sync;
 using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.Tests;
@@ -671,4 +672,35 @@ internal sealed class FakeFileDialogService : IFileDialogService
     }
 
     public string? PickImportFile() => ImportPath;
+}
+
+internal sealed class FakeSyncService : ISyncService
+{
+    public const string Status = "Sync status for tests.";
+    public const string Message = "Sync result for tests.";
+
+    public bool IsAvailable => false;
+
+    public string StatusText => Status;
+
+    public int SyncCalls { get; private set; }
+
+    public event EventHandler? StatusChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public Task<SyncResult> SyncNowAsync(CancellationToken cancellationToken = default)
+    {
+        SyncCalls++;
+        return Task.FromResult(new SyncResult(false, Message));
+    }
+}
+
+internal sealed class FakeNotificationService : INotificationService
+{
+    public List<(string Message, bool IsWarning)> Shown { get; } = [];
+
+    public void Show(string message, bool isWarning = false) => Shown.Add((message, isWarning));
 }

@@ -5,6 +5,7 @@ using Hashkeeper.Tray.Services.AutoLock;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Settings;
+using Hashkeeper.Tray.Services.Sync;
 using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
@@ -42,6 +43,7 @@ public partial class App : Application
         // The icon is defined as a resource, not in a window, so it has to be created explicitly.
         // Efficiency mode stays off so the app reacts immediately to the tray menu and the hotkey.
         _trayIcon.ForceCreate(false);
+        _host.Services.GetRequiredService<TrayNotificationService>().Icon = _trayIcon;
 
         RegisterSearchBarHotkey(_host.Services, _trayIcon);
 

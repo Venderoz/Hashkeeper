@@ -17,6 +17,7 @@ public sealed class SettingsTests : IDisposable
     private readonly FakeVaultSession _session = FakeVaultSession.CreateUnlocked("correct horse battery");
     private readonly FakeVaultWindowService _vaultWindows = new();
     private readonly FakeBackupWindowService _backupWindows = new();
+    private readonly FakeSyncService _sync = new();
 
     public void Dispose()
     {
@@ -209,7 +210,7 @@ public sealed class SettingsTests : IDisposable
     {
         var hotkeys = NewHotkeyService();
         hotkeys.Start();
-        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows, _backupWindows);
+        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows, _backupWindows, _sync);
         var completed = false;
         viewModel.Completed += (_, _) => completed = true;
 
@@ -232,7 +233,7 @@ public sealed class SettingsTests : IDisposable
         hotkeys.Start();
         var taken = new HotkeyGesture(ModifierKeys.Control, Key.K);
         _hotkey.Taken.Add(taken);
-        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows, _backupWindows);
+        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows, _backupWindows, _sync);
 
         viewModel.CaptureHotkey(ModifierKeys.Control, Key.K);
         viewModel.SaveCommand.Execute(null);
@@ -295,7 +296,40 @@ public sealed class SettingsTests : IDisposable
         Assert.False(locked.ImportCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task SyncNow_ShowsTheStatusAndTheResult()
+    {
+        var viewModel = NewViewModel();
+        Assert.Equal(FakeSyncService.Status, viewModel.SyncStatus);
+
+        await viewModel.SyncNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _sync.SyncCalls);
+        Assert.Equal(FakeSyncService.Message, viewModel.SyncMessage);
+        Assert.False(viewModel.IsSyncing);
+    }
+
+    [Fact]
+    public void SyncNow_NeedsTheVaultUnlocked()
+    {
+        _session.Lock();
+
+        Assert.False(NewViewModel().SyncNowCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task UnavailableSyncService_SaysSyncIsComingSoon()
+    {
+        var service = new Hashkeeper.Tray.Services.Sync.UnavailableSyncService();
+
+        var result = await service.SyncNowAsync();
+
+        Assert.False(service.IsAvailable);
+        Assert.False(result.Succeeded);
+        Assert.Contains("coming soon", result.Message);
+    }
+
     private SearchBarHotkeyService NewHotkeyService() => new(_hotkey, _searchBar, _settings);
 
-    private SettingsViewModel NewViewModel() => new(_settings, NewHotkeyService(), _startup, _session, _vaultWindows, _backupWindows);
+    private SettingsViewModel NewViewModel() => new(_settings, NewHotkeyService(), _startup, _session, _vaultWindows, _backupWindows, _sync);
 }

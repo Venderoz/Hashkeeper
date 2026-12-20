@@ -7,6 +7,7 @@ using Hashkeeper.Tray.Services.ExportImport;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Startup;
+using Hashkeeper.Tray.Services.Sync;
 using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.ViewModels;
@@ -26,6 +27,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IVaultSession _session;
     private readonly IVaultWindowService _vaultWindows;
     private readonly IBackupWindowService _backupWindows;
+    private readonly ISyncService _sync;
     private HotkeyGesture _hotkey;
 
     public SettingsViewModel(
@@ -34,7 +36,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         IStartupRegistration startup,
         IVaultSession session,
         IVaultWindowService vaultWindows,
-        IBackupWindowService backupWindows)
+        IBackupWindowService backupWindows,
+        ISyncService sync)
     {
         _settings = settings;
         _hotkeys = hotkeys;
@@ -42,6 +45,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _session = session;
         _vaultWindows = vaultWindows;
         _backupWindows = backupWindows;
+        _sync = sync;
 
         var current = settings.Current;
         _hotkey = current.Hotkey;
@@ -126,6 +130,34 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Opens the Change Master Password window (HK-53).</summary>
     [RelayCommand(CanExecute = nameof(IsVaultUnlocked))]
     private void ChangePassword() => _vaultWindows.ShowChangePassword();
+
+    /// <summary>Cloud sync status, e.g. "not available yet" or the last sync time.</summary>
+    public string SyncStatus => _sync.StatusText;
+
+    /// <summary>Result of the last "Sync now" click in this window.</summary>
+    [ObservableProperty]
+    private string? _syncMessage;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SyncNowCommand))]
+    private bool _isSyncing;
+
+    private bool CanSyncNow() => IsVaultUnlocked && !IsSyncing;
+
+    [RelayCommand(CanExecute = nameof(CanSyncNow))]
+    private async Task SyncNowAsync()
+    {
+        IsSyncing = true;
+        try
+        {
+            SyncMessage = (await _sync.SyncNowAsync()).Message;
+            OnPropertyChanged(nameof(SyncStatus));
+        }
+        finally
+        {
+            IsSyncing = false;
+        }
+    }
 
     /// <summary>Opens the export window (HK-52).</summary>
     [RelayCommand(CanExecute = nameof(IsVaultUnlocked))]
