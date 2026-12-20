@@ -21,7 +21,7 @@
                           Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibility}}" />
                 <!-- Unlocked: search, add, manage, lock -->
                 <MenuItem Header="Search…"
-                          InputGestureText="Ctrl+Shift+Space"
+                          InputGestureText="{Binding SearchHotkeyText}"
                           Command="{Binding OpenVaultCommand}"
                           Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
                 <MenuItem Header="Add entry…"
@@ -38,10 +38,8 @@
                           Command="{Binding DeleteVaultCommand}"
                           Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
                 <Separator />
-                <!-- Starts at sign-in, locked in the tray (HKCU Run key); off until the user turns it on. -->
-                <MenuItem Header="Start with Windows"
-                          IsCheckable="True"
-                          IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
+                <!-- Shortcut, clipboard and auto-lock times, start with Windows (HK-51); works while locked too. -->
+                <MenuItem Header="Settings…" Command="{Binding OpenSettingsCommand}" />
                 <MenuItem Header="Exit" Command="{Binding ExitCommand}" />
             </ContextMenu>
         </tb:TaskbarIcon.ContextMenu>

@@ -4,6 +4,7 @@ using H.NotifyIcon.Core;
 using Hashkeeper.Tray.Services.AutoLock;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.SearchBar;
+using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
@@ -54,20 +55,17 @@ public partial class App : Application
     private static bool IsAutoStartArgument(string arg) =>
         string.Equals(arg, RegistryStartupRegistration.AutoStartArgument, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Opens and closes the search bar with the global hotkey (HK-19).</summary>
+    /// <summary>Opens and closes the search bar with the shortcut from Settings (HK-19, HK-51).</summary>
     private static void RegisterSearchBarHotkey(IServiceProvider services, TaskbarIcon trayIcon)
     {
-        var hotkey = services.GetRequiredService<IGlobalHotkey>();
-        var searchBar = services.GetRequiredService<ISearchBarWindowService>();
-        hotkey.Pressed += (_, _) => searchBar.Toggle();
-
-        var gesture = HotkeyGesture.Default;
-        if (!hotkey.TryRegister(gesture))
+        var hotkeys = services.GetRequiredService<SearchBarHotkeyService>();
+        if (!hotkeys.Start())
         {
             // Another app already uses the combination; the rest of Hashkeeper keeps working.
+            var gesture = services.GetRequiredService<ISettingsService>().Current.Hotkey;
             trayIcon.ShowNotification(
                 "Hashkeeper",
-                $"{gesture} is already used by another app, so it cannot open the search bar.",
+                $"{gesture} is already used by another app, so it cannot open the search bar. Pick another shortcut in Settings.",
                 NotificationIcon.Warning);
         }
     }

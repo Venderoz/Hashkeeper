@@ -9,7 +9,7 @@ namespace Hashkeeper.Tray.Services.Clipboard;
 
 /// <summary>
 /// WPF clipboard implementation (HK-42).
-/// Clears copied text after 15 seconds, provided that
+/// Clears copied text after a delay (15 seconds by default, set in Settings), provided that
 /// another application has not changed the clipboard.
 /// </summary>
 /// <remarks>
@@ -33,7 +33,7 @@ public sealed class WpfClipboardService : IClipboardService
     internal const string CanUploadToCloudFormat = "CanUploadToCloudClipboard";
 
     private readonly Dispatcher _dispatcher;
-    private readonly TimeSpan _clearDelay;
+    private readonly Func<TimeSpan> _clearDelay;
 
     public WpfClipboardService()
         : this(
@@ -49,12 +49,20 @@ public sealed class WpfClipboardService : IClipboardService
         _dispatcher = dispatcher
             ?? throw new ArgumentNullException(nameof(dispatcher));
 
-        _clearDelay = clearDelay ?? DefaultClearDelay;
-
-        if (_clearDelay < TimeSpan.Zero)
+        var delay = clearDelay ?? DefaultClearDelay;
+        if (delay < TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(clearDelay));
         }
+
+        _clearDelay = () => delay;
+    }
+
+    /// <summary>Reads the delay at every copy, so a change in Settings applies to the next copy (HK-51).</summary>
+    public WpfClipboardService(Dispatcher dispatcher, Func<TimeSpan> clearDelay)
+    {
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _clearDelay = clearDelay ?? throw new ArgumentNullException(nameof(clearDelay));
     }
 
     public async Task CopySensitiveTextAsync(
@@ -73,7 +81,7 @@ public sealed class WpfClipboardService : IClipboardService
             cancellationToken);
 
         // Schedule clipboard cleanup after successful copying.
-        _ = ClearClipboardAfterDelayAsync(sequenceNumber);
+        _ = ClearClipboardAfterDelayAsync(sequenceNumber, _clearDelay());
     }
 
     /// <summary>
@@ -126,11 +134,12 @@ public sealed class WpfClipboardService : IClipboardService
     /// but only if its contents have not changed.
     /// </summary>
     private async Task ClearClipboardAfterDelayAsync(
-        uint expectedSequenceNumber)
+        uint expectedSequenceNumber,
+        TimeSpan delay)
     {
         try
         {
-            await Task.Delay(_clearDelay).ConfigureAwait(false);
+            await Task.Delay(delay).ConfigureAwait(false);
 
             await InvokeClipboardWithRetryAsync(
                 () =>

@@ -1,3 +1,4 @@
+using System.IO;
 using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.AutoLock;
 using Hashkeeper.Tray.Services.Clipboard;
@@ -5,6 +6,7 @@ using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Passwords;
 using Hashkeeper.Tray.Services.Search;
+using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Storage;
@@ -40,13 +42,29 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IVaultSession, VaultSession>();
         services.AddSingleton<IVaultWindowService, WpfVaultWindowService>();
 
+        // Settings (HK-51): settings.json next to the vault, so a test vault (--VaultPath) has its own.
+        var settingsPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(vaultPath)) ?? ".", "settings.json");
+        services.AddSingleton<ISettingsService>(_ => new JsonSettingsService(settingsPath));
+        services.AddSingleton<ISettingsWindowService, WpfSettingsWindowService>();
+
         // Auto-lock after inactivity (HK-49) and on Windows lock, sign-out and sleep (HK-50).
-        // Idle time from configuration (--AutoLock:IdleMinutes=5) until the settings window exists (HK-51).
-        services.AddSingleton(sp => AutoLockOptions.FromMinutes(
-            sp.GetService<IConfiguration>()?.GetValue<double?>("AutoLock:IdleMinutes")));
+        // The idle time comes from Settings; --AutoLock:IdleMinutes=5 on the command line overrides it (tests).
         services.AddSingleton<IIdleTimeSource, Win32IdleTimeSource>();
         services.AddSingleton<ISystemLockEvents, WindowsSystemLockEvents>();
-        services.AddSingleton<AutoLockService>();
+        services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<ISettingsService>();
+            var overrideMinutes = sp.GetService<IConfiguration>()?.GetValue<double?>("AutoLock:IdleMinutes");
+            Func<TimeSpan> timeout = overrideMinutes is null
+                ? () => settings.Current.AutoLockTimeout
+                : () => AutoLockOptions.FromMinutes(overrideMinutes).IdleTimeout;
+            return new AutoLockService(
+                sp.GetRequiredService<IVaultSession>(),
+                sp.GetRequiredService<IIdleTimeSource>(),
+                sp.GetRequiredService<ISystemLockEvents>(),
+                timeout,
+                sp.GetRequiredService<TimeProvider>());
+        });
 
         // Entries (HK-39): the only place that encrypts, decrypts and parses entries.
         services.AddSingleton(TimeProvider.System);
@@ -62,7 +80,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISearchBarWindowService, WpfSearchBarWindowService>();
         services.AddSingleton<ISearchIndexService, SearchIndexService>();
         services.AddSingleton<ISearchBarVaultService, SearchBarVaultService>();
-        services.AddSingleton<IClipboardService, WpfClipboardService>();
+        services.AddSingleton<SearchBarHotkeyService>();
+
+        // Clears copies after the delay from Settings, read at each copy (HK-42, HK-51).
+        services.AddSingleton<IClipboardService>(sp =>
+        {
+            var settings = sp.GetRequiredService<ISettingsService>();
+            return new WpfClipboardService(
+                System.Windows.Application.Current?.Dispatcher ?? System.Windows.Threading.Dispatcher.CurrentDispatcher,
+                () => settings.Current.ClipboardClearDelay);
+        });
 
         // "Start with Windows" in the tray menu.
         services.AddSingleton<IStartupRegistration, RegistryStartupRegistration>();
@@ -74,6 +101,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<SearchBarViewModel>();
         services.AddTransient<QuickAddViewModel>();
         services.AddTransient<VaultManagerViewModel>();
+        services.AddTransient<SettingsViewModel>();
         services.AddTransient<DeleteVaultViewModel>();
 
         // Windows: the create and unlock windows are new each time; the search bar service keeps
@@ -83,6 +111,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<SearchBarWindow>();
         services.AddTransient<QuickAddWindow>();
         services.AddTransient<VaultManagerWindow>();
+        services.AddTransient<SettingsWindow>();
         services.AddTransient<DeleteVaultWindow>();
 
         return services;

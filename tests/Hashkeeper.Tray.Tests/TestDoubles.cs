@@ -12,6 +12,8 @@ using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
+using Hashkeeper.Tray.Services.Hotkeys;
+using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Storage;
 using Hashkeeper.Tray.Services.Vault;
@@ -547,4 +549,62 @@ internal sealed class FakeStartupRegistration : IStartupRegistration
 
         IsEnabled = enabled;
     }
+}
+
+/// <summary>Settings kept in memory; Save raises Changed like the real service.</summary>
+internal sealed class FakeSettingsService : ISettingsService
+{
+    public AppSettings Current { get; private set; } = AppSettings.Default;
+
+    public event EventHandler? Changed;
+
+    public int SaveCalls { get; private set; }
+
+    /// <summary>When set, Save throws it, e.g. to simulate a read-only folder.</summary>
+    public Exception? FailWith { get; set; }
+
+    public void Save(AppSettings settings)
+    {
+        if (FailWith is not null)
+        {
+            throw FailWith;
+        }
+
+        SaveCalls++;
+        Current = settings.Normalized();
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+}
+
+internal sealed class FakeSettingsWindowService : ISettingsWindowService
+{
+    public int ShowCalls { get; private set; }
+
+    public void Show() => ShowCalls++;
+}
+
+/// <summary>A global hotkey without Win32: combinations listed in Taken are "used by another app".</summary>
+internal sealed class FakeGlobalHotkey : IGlobalHotkey
+{
+    public event EventHandler? Pressed;
+
+    public HotkeyGesture? Registered { get; private set; }
+
+    public HashSet<HotkeyGesture> Taken { get; } = [];
+
+    public bool TryRegister(HotkeyGesture gesture)
+    {
+        Unregister();
+        if (Taken.Contains(gesture))
+        {
+            return false;
+        }
+
+        Registered = gesture;
+        return true;
+    }
+
+    public void Unregister() => Registered = null;
+
+    public void Press() => Pressed?.Invoke(this, EventArgs.Empty);
 }

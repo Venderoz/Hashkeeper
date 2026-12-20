@@ -4,7 +4,7 @@ using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
-using Hashkeeper.Tray.Services.Startup;
+using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.ViewModels;
@@ -21,7 +21,8 @@ namespace Hashkeeper.Tray.ViewModels;
 public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
 {
     private readonly IShutdownService _shutdownService;
-    private readonly IStartupRegistration _startup;
+    private readonly ISettingsWindowService _settingsWindow;
+    private readonly ISettingsService _settings;
     private readonly IVaultSession _session;
     private readonly ISearchBarWindowService _searchBar;
     private readonly ISearchIndexService _searchIndex;
@@ -30,7 +31,8 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
 
     public TrayIconViewModel(
         IShutdownService shutdownService,
-        IStartupRegistration startup,
+        ISettingsWindowService settingsWindow,
+        ISettingsService settings,
         IVaultSession session,
         ISearchBarWindowService searchBar,
         ISearchIndexService searchIndex,
@@ -38,7 +40,9 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
         IVaultWindowService vaultWindows)
     {
         _shutdownService = shutdownService;
-        _startup = startup;
+        _settingsWindow = settingsWindow;
+        _settings = settings;
+        _settings.Changed += OnSettingsChanged;
         _session = session;
         _searchBar = searchBar;
         _searchIndex = searchIndex;
@@ -52,7 +56,13 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
         _searchIndex.EnsureBuildStarted();
     }
 
-    public void Dispose() => _session.LockStateChanged -= OnLockStateChanged;
+    public void Dispose()
+    {
+        _session.LockStateChanged -= OnLockStateChanged;
+        _settings.Changed -= OnSettingsChanged;
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(SearchHotkeyText));
 
     private void OnLockStateChanged(object? sender, EventArgs e) => RefreshLockState();
 
@@ -65,29 +75,11 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
     /// <summary>Menu text for opening the vault: create it on first run, otherwise unlock it.</summary>
     public string OpenVaultHeader => _session.VaultExists ? "Unlock vault…" : "Create vault…";
 
-    /// <summary>"Start with Windows" in the menu: registers the app to start at sign-in, locked in the tray.</summary>
-    public bool StartWithWindows
-    {
-        get => _startup.IsEnabled;
-        set
-        {
-            if (value == _startup.IsEnabled)
-            {
-                return;
-            }
+    /// <summary>The search bar shortcut, shown next to "Search…" in the menu (changeable in Settings, HK-51).</summary>
+    public string SearchHotkeyText => _settings.Current.Hotkey.ToString();
 
-            try
-            {
-                _startup.SetEnabled(value);
-            }
-            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
-            {
-                // Windows refused the change; the check mark below shows the real state again.
-            }
-
-            OnPropertyChanged();
-        }
-    }
+    [RelayCommand]
+    private void OpenSettings() => _settingsWindow.Show();
 
     /// <summary>
     /// Opens the search bar if the vault is unlocked, otherwise the create or unlock window

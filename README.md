@@ -365,15 +365,15 @@ dotnet run --project src/Hashkeeper.Tray -- --VaultPath=C:\temp\test-vault.db
 - **Cancel** (or Esc) leaves Hashkeeper in the tray, locked. Unlock later with a left click on the tray icon or **Unlock vault…** in its menu.
 - **Lock vault** in the tray menu locks immediately: the key is cleared from memory and every window that shows entries closes. Exiting the app also locks the vault.
 - **Auto-lock:** the vault also locks by itself
-  - after **15 minutes without keyboard or mouse input** anywhere in Windows (typing in other apps keeps it open),
+  - after **15 minutes without keyboard or mouse input** anywhere in Windows (typing in other apps keeps it open; change the time in [Settings](#settings)),
   - when you **lock Windows** (Win+L), sign out, or the computer goes to **sleep** or hibernates.
 
-  Until the settings window exists, the idle time is set on the command line: `--AutoLock:IdleMinutes=5` (`0` turns the idle lock off; locking with Windows always stays on).
+  Locking with Windows always stays on. For testing, `--AutoLock:IdleMinutes=5` on the command line overrides the time from Settings.
 - The tray icon's tooltip shows whether the vault is locked or unlocked.
 
 ### Everyday use: the search bar
 
-Press **Ctrl+Shift+Space** anywhere in Windows (or left-click the tray icon). A search bar opens in the middle of the screen.
+Press **Ctrl+Shift+Space** anywhere in Windows (the default; pick your own in [Settings](#settings)), or left-click the tray icon. A search bar opens in the middle of the screen.
 
 1. Type a few letters of an entry's name or website, e.g. `net` for Netflix.
 2. Use **↑ / ↓** to pick a result.
@@ -383,11 +383,11 @@ You can also click **Copy login** / **Copy password**, double-click a result (co
 
 If nothing matches, the bar offers **Add "…" as a new entry**; **Ctrl+N** does the same at any time.
 
-> If another app already uses Ctrl+Shift+Space, Hashkeeper shows a notification and the shortcut does not work; open the bar from the tray icon instead.
+> If another app already uses the shortcut, Hashkeeper shows a notification and the shortcut does not work; pick another one in Settings, or open the bar from the tray icon.
 
 ### Clipboard safety
 
-- A copied password or login is **cleared from the clipboard after 15 seconds**, unless you copied something else in the meantime.
+- A copied password or login is **cleared from the clipboard after 15 seconds** (change it in Settings), unless you copied something else in the meantime.
 - Copied values are **kept out of the clipboard history (Win+V)** and are not synced to other devices through the cloud clipboard.
 
 ### Adding an entry: Quick Add
@@ -413,7 +413,7 @@ Open it with **Open Vault Manager** in the tray menu, or with the pencil next to
 
 | Where | Keys | Action |
 |---|---|---|
-| Anywhere in Windows | **Ctrl+Shift+Space** | Open / close the search bar (unlock window while locked) |
+| Anywhere in Windows | **Ctrl+Shift+Space** (default, set in Settings) | Open / close the search bar (unlock window while locked) |
 | Search bar | **↑ / ↓** | Select a result |
 | Search bar | **Enter** / **Ctrl+Enter** | Copy password / login and close |
 | Search bar | **Ctrl+N** | New entry (with the typed text as its name) |
@@ -421,9 +421,20 @@ Open it with **Open Vault Manager** in the tray menu, or with the pencil next to
 | Quick Add, Create vault, Unlock | **Enter** / **Esc** | Save or confirm / cancel |
 | Vault Manager | **Ctrl+S** / **Esc** | Save the entry / close |
 
-### Start with Windows
+### Settings
 
-Tick **Start with Windows** in the tray menu to start Hashkeeper when you sign in. It then starts **locked and quietly in the tray**: no window pops up after sign-in; unlock it when you need it (hotkey or tray icon). Untick it to stop. The setting is per Windows user and needs no administrator rights.
+Open **Settings…** from the tray menu (it works while the vault is locked too). Changes apply as soon as you click **Save**, without a restart, and are kept in `settings.json` next to the vault file.
+
+| Setting | Choices | Default |
+|---|---|---|
+| Search bar shortcut | click the field and press any combination with Ctrl, Alt or Win; **Reset** brings back the default | Ctrl+Shift+Space |
+| Clear copied passwords after | 10 s, 15 s, 30 s, 1 min, 2 min | 15 s |
+| Lock the vault after inactivity | 1, 5, 15, 30 min, 1 h, never | 15 min |
+| Start with Windows | on / off | off |
+
+- A shortcut already used by another app is refused when you save, and the old one keeps working.
+- Ctrl+Alt combinations get a warning: on Polish and many other layouts Ctrl+Alt is AltGr, used to type letters such as ą or ś.
+- **Start with Windows** starts Hashkeeper at sign-in, **locked and quietly in the tray**: no window pops up; unlock it when you need it. It is per Windows user and needs no administrator rights.
 
 ### Where your data is
 
@@ -434,7 +445,7 @@ Tick **Start with Windows** in the tray menu to start Hashkeeper when you sign i
 
 ### Not available yet
 
-Settings such as the hotkey and the auto-lock time (HK-51), encrypted export / import (HK-52), changing the Master Password (HK-53), and everything in [sync mode](#sync-mode-opt-in).
+Encrypted export / import (HK-52), changing the Master Password (HK-53), and everything in [sync mode](#sync-mode-opt-in).
 
 ---
 
