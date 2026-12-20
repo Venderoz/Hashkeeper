@@ -434,6 +434,7 @@ Open **Settings…** from the tray menu (it works while the vault is locked too)
 
 - A shortcut already used by another app is refused when you save, and the old one keeps working.
 - Ctrl+Alt combinations get a warning: on Polish and many other layouts Ctrl+Alt is AltGr, used to type letters such as ą or ś.
+- **Change Master Password…** (vault unlocked) asks for the current password and the new one twice. Your entries stay as they are: only the key that opens the vault is protected with the new password, so the change takes a second and cannot leave entries half-converted. The old password stops working right away.
 - **Start with Windows** starts Hashkeeper at sign-in, **locked and quietly in the tray**: no window pops up; unlock it when you need it. It is per Windows user and needs no administrator rights.
 
 ### Where your data is
@@ -445,7 +446,7 @@ Open **Settings…** from the tray menu (it works while the vault is locked too)
 
 ### Not available yet
 
-Encrypted export / import (HK-52), changing the Master Password (HK-53), and everything in [sync mode](#sync-mode-opt-in).
+Encrypted export / import (HK-52) and everything in [sync mode](#sync-mode-opt-in).
 
 ---
 

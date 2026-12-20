@@ -133,6 +133,53 @@ public sealed class VaultSession(ILocalVaultStore store) : IVaultSession, IDispo
         return true;
     }
 
+    public bool ChangeMasterPassword(string currentPassword, string newPassword)
+    {
+        ArgumentNullException.ThrowIfNull(currentPassword);
+        ArgumentNullException.ThrowIfNull(newPassword);
+        if (newPassword.Length < IVaultSession.MinimumPasswordLength)
+        {
+            throw new ArgumentException(
+                $"The Master Password must be at least {IVaultSession.MinimumPasswordLength} characters long.",
+                nameof(newPassword));
+        }
+
+        var metadata = store.LoadMetadata()
+            ?? throw new InvalidOperationException("No vault exists.");
+
+        var vaultKey = TryUnwrapVaultKey(metadata, currentPassword);
+        if (vaultKey is null)
+        {
+            return false;
+        }
+
+        var salt = Argon2idMasterKeyDeriver.GenerateSalt();
+        byte[]? masterKey = null;
+        byte[]? wrapKey = null;
+        try
+        {
+            masterKey = Argon2idMasterKeyDeriver.DeriveMasterKey(newPassword, salt);
+            wrapKey = HkdfSubkeyDeriver.DeriveWrapKey(masterKey);
+
+            // Same Vault Key, new wrapping: one metadata write, so a crash leaves either the old or the new password.
+            store.SaveMetadata(new VaultMetadata(
+                KdfName,
+                Argon2idMasterKeyDeriver.DefaultIterations,
+                Argon2idMasterKeyDeriver.DefaultMemoryKiB,
+                KdfParallelism: 1,
+                salt,
+                VaultKeyWrapper.Wrap(vaultKey, wrapKey)));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(vaultKey);
+            ZeroIfNotNull(masterKey);
+            ZeroIfNotNull(wrapKey);
+        }
+
+        return true;
+    }
+
     /// <summary>The unwrapped Vault Key, or <see langword="null"/> if the password is wrong or the data is invalid.</summary>
     private static byte[]? TryUnwrapVaultKey(VaultMetadata metadata, string masterPassword)
     {

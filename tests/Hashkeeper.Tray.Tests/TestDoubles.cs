@@ -87,6 +87,10 @@ internal sealed class FakeVaultWindowService : IVaultWindowService
     public int DeleteCalls { get; private set; }
 
     public void ShowDeleteVault() => DeleteCalls++;
+
+    public int ChangePasswordCalls { get; private set; }
+
+    public void ShowChangePassword() => ChangePasswordCalls++;
 }
 
 internal sealed class FakeEntryWindowService : IEntryWindowService
@@ -208,6 +212,36 @@ internal sealed class FakeVaultSession : IVaultSession, IDisposable
     }
 
     public void Lock() => SetUnlocked(false);
+
+    public bool ChangeMasterPassword(string currentPassword, string newPassword)
+    {
+        if (FailWith is not null)
+        {
+            throw FailWith;
+        }
+
+        if (newPassword.Length < IVaultSession.MinimumPasswordLength)
+        {
+            throw new ArgumentException("Too short.", nameof(newPassword));
+        }
+
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_password is null)
+            {
+                throw new InvalidOperationException("No vault exists.");
+            }
+
+            if (currentPassword != _password)
+            {
+                return false;
+            }
+
+            _password = newPassword;
+            return true;
+        }
+    }
 
     public bool DeleteVault(string masterPassword)
     {

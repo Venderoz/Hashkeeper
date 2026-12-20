@@ -109,6 +109,12 @@
         <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Startup" />
         <CheckBox Content="Start with Windows (locked, in the tray)" IsChecked="{Binding StartWithWindows}" Margin="0,4,0,0" />
 
+        <!-- Security (HK-53) -->
+        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Security" />
+        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Unlock the vault to change its Master Password." />
+        <Button Content="Change Master Password…" HorizontalAlignment="Left" Command="{Binding ChangePasswordCommand}"
+                Style="{StaticResource SecondaryButtonStyle}" />
+
         <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" Margin="0,16,0,0" />
 
         <StackPanel Style="{StaticResource DialogButtonsStyle}">

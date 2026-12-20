@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Startup;
+using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.ViewModels;
 
@@ -21,13 +22,22 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ISettingsService _settings;
     private readonly SearchBarHotkeyService _hotkeys;
     private readonly IStartupRegistration _startup;
+    private readonly IVaultSession _session;
+    private readonly IVaultWindowService _vaultWindows;
     private HotkeyGesture _hotkey;
 
-    public SettingsViewModel(ISettingsService settings, SearchBarHotkeyService hotkeys, IStartupRegistration startup)
+    public SettingsViewModel(
+        ISettingsService settings,
+        SearchBarHotkeyService hotkeys,
+        IStartupRegistration startup,
+        IVaultSession session,
+        IVaultWindowService vaultWindows)
     {
         _settings = settings;
         _hotkeys = hotkeys;
         _startup = startup;
+        _session = session;
+        _vaultWindows = vaultWindows;
 
         var current = settings.Current;
         _hotkey = current.Hotkey;
@@ -105,6 +115,13 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>The shortcut field lost the focus: take the global shortcut back.</summary>
     public void EndHotkeyCapture() => _hotkeys.Resume();
+
+    /// <summary>Vault actions (change password, export, import) need the vault unlocked.</summary>
+    public bool IsVaultUnlocked => _session.IsUnlocked;
+
+    /// <summary>Opens the Change Master Password window (HK-53).</summary>
+    [RelayCommand(CanExecute = nameof(IsVaultUnlocked))]
+    private void ChangePassword() => _vaultWindows.ShowChangePassword();
 
     [RelayCommand]
     private void ResetHotkey()
