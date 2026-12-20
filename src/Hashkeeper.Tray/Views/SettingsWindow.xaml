@@ -111,7 +111,7 @@
 
         <!-- Security (HK-53) -->
         <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Security" />
-        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Unlock the vault to change its Master Password." />
+        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Needs the vault unlocked." />
         <Button Content="Change Master Password…" HorizontalAlignment="Left" Command="{Binding ChangePasswordCommand}"
                 Style="{StaticResource SecondaryButtonStyle}" />
 
@@ -122,6 +122,12 @@
             <Button Content="Export…" Command="{Binding ExportCommand}" Style="{StaticResource SecondaryButtonStyle}" />
             <Button Content="Import…" Command="{Binding ImportCommand}" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
         </StackPanel>
+
+        <!-- Cloud sync (sync mode, opt-in); the button works once the sync service is implemented. -->
+        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Cloud sync" />
+        <TextBlock Style="{StaticResource SectionHintStyle}" Text="{Binding SyncStatus}" />
+        <Button Content="Sync now" HorizontalAlignment="Left" Command="{Binding SyncNowCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+        <TextBlock Style="{StaticResource HintStyle}" Text="{Binding SyncMessage}" Foreground="{StaticResource GoldBrush}" Margin="0,8,0,0" />
 
         <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" Margin="0,16,0,0" />
 

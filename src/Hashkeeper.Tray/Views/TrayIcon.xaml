@@ -30,6 +30,9 @@
                 <MenuItem Header="Open Vault Manager"
                           Command="{Binding OpenVaultManagerCommand}"
                           Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
+                <MenuItem Header="Sync now"
+                          Command="{Binding SyncNowCommand}"
+                          Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
                 <Separator Visibility="{Binding IsUnlocked, Converter={StaticResource BooleanToVisibility}}" />
                 <MenuItem Header="Lock vault"
                           Command="{Binding LockVaultCommand}"

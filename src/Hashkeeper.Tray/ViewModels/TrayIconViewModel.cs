@@ -5,6 +5,7 @@ using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Search;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Settings;
+using Hashkeeper.Tray.Services.Sync;
 using Hashkeeper.Tray.Services.Vault;
 
 namespace Hashkeeper.Tray.ViewModels;
@@ -23,6 +24,8 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
     private readonly IShutdownService _shutdownService;
     private readonly ISettingsWindowService _settingsWindow;
     private readonly ISettingsService _settings;
+    private readonly ISyncService _sync;
+    private readonly INotificationService _notifications;
     private readonly IVaultSession _session;
     private readonly ISearchBarWindowService _searchBar;
     private readonly ISearchIndexService _searchIndex;
@@ -33,6 +36,8 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
         IShutdownService shutdownService,
         ISettingsWindowService settingsWindow,
         ISettingsService settings,
+        ISyncService sync,
+        INotificationService notifications,
         IVaultSession session,
         ISearchBarWindowService searchBar,
         ISearchIndexService searchIndex,
@@ -42,6 +47,8 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
         _shutdownService = shutdownService;
         _settingsWindow = settingsWindow;
         _settings = settings;
+        _sync = sync;
+        _notifications = notifications;
         _settings.Changed += OnSettingsChanged;
         _session = session;
         _searchBar = searchBar;
@@ -80,6 +87,14 @@ public sealed partial class TrayIconViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void OpenSettings() => _settingsWindow.Show();
+
+    /// <summary>"Sync now" in the menu: runs cloud sync and reports the result as a notification.</summary>
+    [RelayCommand]
+    private async Task SyncNowAsync()
+    {
+        var result = await _sync.SyncNowAsync();
+        _notifications.Show(result.Message, isWarning: !result.Succeeded);
+    }
 
     /// <summary>
     /// Opens the search bar if the vault is unlocked, otherwise the create or unlock window

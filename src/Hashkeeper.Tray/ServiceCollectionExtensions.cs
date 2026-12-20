@@ -11,6 +11,7 @@ using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.SearchBar;
 using Hashkeeper.Tray.Services.Startup;
 using Hashkeeper.Tray.Services.Storage;
+using Hashkeeper.Tray.Services.Sync;
 using Hashkeeper.Tray.Services.Vault;
 using Hashkeeper.Tray.ViewModels;
 using Hashkeeper.Tray.Views;
@@ -71,6 +72,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IVaultEntryService, VaultEntryService>();
         services.AddSingleton<IPasswordGenerator, PasswordGenerator>();
+
+        // Cloud sync: a placeholder until the sync client exists; swap UnavailableSyncService for it here.
+        services.AddSingleton<ISyncService, UnavailableSyncService>();
+        services.AddSingleton<TrayNotificationService>();
+        services.AddSingleton<INotificationService>(sp => sp.GetRequiredService<TrayNotificationService>());
 
         // Encrypted export and import (HK-52).
         services.AddSingleton<IVaultBackupService, VaultBackupService>();

@@ -9,6 +9,8 @@ public class TrayIconViewModelTests
     private readonly FakeShutdownService _shutdown = new();
     private readonly FakeSettingsService _settings = new();
     private readonly FakeSettingsWindowService _settingsWindow = new();
+    private readonly FakeSyncService _sync = new();
+    private readonly FakeNotificationService _notifications = new();
     private readonly FakeSearchBarWindowService _searchBar = new();
     private readonly FakeSearchIndexService _searchIndex = new();
     private readonly FakeEntryWindowService _entryWindows = new();
@@ -125,6 +127,17 @@ public class TrayIconViewModelTests
         Assert.Contains(nameof(TrayIconViewModel.SearchHotkeyText), changed);
     }
 
+    [Fact]
+    public async Task SyncNow_RunsSyncAndShowsTheResult()
+    {
+        var viewModel = NewViewModel(FakeVaultSession.CreateUnlocked());
+
+        await viewModel.SyncNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _sync.SyncCalls);
+        Assert.Equal([(FakeSyncService.Message, true)], _notifications.Shown);
+    }
+
     private TrayIconViewModel NewViewModel(FakeVaultSession session) =>
-        new(_shutdown, _settingsWindow, _settings, session, _searchBar, _searchIndex, _entryWindows, _vaultWindows);
+        new(_shutdown, _settingsWindow, _settings, _sync, _notifications, session, _searchBar, _searchIndex, _entryWindows, _vaultWindows);
 }
