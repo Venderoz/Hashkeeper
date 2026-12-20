@@ -102,6 +102,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<QuickAddViewModel>();
         services.AddTransient<VaultManagerViewModel>();
         services.AddTransient<SettingsViewModel>();
+        services.AddTransient<ChangePasswordViewModel>();
         services.AddTransient<DeleteVaultViewModel>();
 
         // Windows: the create and unlock windows are new each time; the search bar service keeps
@@ -112,6 +113,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<QuickAddWindow>();
         services.AddTransient<VaultManagerWindow>();
         services.AddTransient<SettingsWindow>();
+        services.AddTransient<ChangePasswordWindow>();
         services.AddTransient<DeleteVaultWindow>();
 
         return services;

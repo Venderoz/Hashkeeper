@@ -49,6 +49,16 @@ public interface IVaultSession
     /// <exception cref="InvalidOperationException">No vault exists.</exception>
     bool DeleteVault(string masterPassword);
 
+    /// <summary>
+    /// Changes the Master Password (HK-53, docs/crypto.md §10): checks the current one, derives a new key from
+    /// the new one with a fresh salt and the current default parameters, and re-wraps the same Vault Key.
+    /// Entries are not re-encrypted; the lock state does not change.
+    /// </summary>
+    /// <returns><see langword="false"/> if <paramref name="currentPassword"/> is wrong; nothing changes then.</returns>
+    /// <exception cref="ArgumentException"><paramref name="newPassword"/> is shorter than <see cref="MinimumPasswordLength"/>.</exception>
+    /// <exception cref="InvalidOperationException">No vault exists.</exception>
+    bool ChangeMasterPassword(string currentPassword, string newPassword);
+
     /// <summary>Runs <paramref name="action"/> with the Vault Key, e.g. to encrypt or decrypt an entry.</summary>
     /// <exception cref="InvalidOperationException">The vault is locked.</exception>
     T WithVaultKey<T>(VaultKeyFunc<T> action);

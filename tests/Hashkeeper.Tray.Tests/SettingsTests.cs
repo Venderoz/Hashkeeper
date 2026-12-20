@@ -14,9 +14,12 @@ public sealed class SettingsTests : IDisposable
     private readonly FakeSearchBarWindowService _searchBar = new();
     private readonly FakeSettingsService _settings = new();
     private readonly FakeStartupRegistration _startup = new();
+    private readonly FakeVaultSession _session = FakeVaultSession.CreateUnlocked("correct horse battery");
+    private readonly FakeVaultWindowService _vaultWindows = new();
 
     public void Dispose()
     {
+        _session.Dispose();
         if (Directory.Exists(_directory))
         {
             Directory.Delete(_directory, recursive: true);
@@ -205,7 +208,7 @@ public sealed class SettingsTests : IDisposable
     {
         var hotkeys = NewHotkeyService();
         hotkeys.Start();
-        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup);
+        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows);
         var completed = false;
         viewModel.Completed += (_, _) => completed = true;
 
@@ -228,7 +231,7 @@ public sealed class SettingsTests : IDisposable
         hotkeys.Start();
         var taken = new HotkeyGesture(ModifierKeys.Control, Key.K);
         _hotkey.Taken.Add(taken);
-        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup);
+        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows);
 
         viewModel.CaptureHotkey(ModifierKeys.Control, Key.K);
         viewModel.SaveCommand.Execute(null);
@@ -262,7 +265,20 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal("Ctrl+Shift+Space", viewModel.HotkeyText);
     }
 
+    [Fact]
+    public void ChangePassword_OpensTheWindow_OnlyWhileUnlocked()
+    {
+        var viewModel = NewViewModel();
+        Assert.True(viewModel.ChangePasswordCommand.CanExecute(null));
+        viewModel.ChangePasswordCommand.Execute(null);
+        Assert.Equal(1, _vaultWindows.ChangePasswordCalls);
+
+        _session.Lock();
+
+        Assert.False(NewViewModel().ChangePasswordCommand.CanExecute(null));
+    }
+
     private SearchBarHotkeyService NewHotkeyService() => new(_hotkey, _searchBar, _settings);
 
-    private SettingsViewModel NewViewModel() => new(_settings, NewHotkeyService(), _startup);
+    private SettingsViewModel NewViewModel() => new(_settings, NewHotkeyService(), _startup, _session, _vaultWindows);
 }

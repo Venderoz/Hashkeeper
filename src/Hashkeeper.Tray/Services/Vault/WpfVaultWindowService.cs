@@ -12,6 +12,7 @@ public sealed class WpfVaultWindowService(IServiceProvider services, IVaultSessi
 {
     private Window? _openWindow;
     private DeleteVaultWindow? _deleteWindow;
+    private ChangePasswordWindow? _changePasswordWindow;
 
     public void ShowCreateOrUnlock()
     {
@@ -32,6 +33,26 @@ public sealed class WpfVaultWindowService(IServiceProvider services, IVaultSessi
 
         window.Closed += (_, _) => _openWindow = null;
         _openWindow = window;
+        window.Show();
+        window.Activate();
+    }
+
+    public void ShowChangePassword()
+    {
+        if (_changePasswordWindow is not null)
+        {
+            _changePasswordWindow.Activate();
+            return;
+        }
+
+        if (!session.IsUnlocked)
+        {
+            return;
+        }
+
+        var window = services.GetRequiredService<ChangePasswordWindow>();
+        window.Closed += (_, _) => _changePasswordWindow = null;
+        _changePasswordWindow = window;
         window.Show();
         window.Activate();
     }

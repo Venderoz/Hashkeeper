@@ -15,4 +15,7 @@ public interface IVaultWindowService
     /// deletion the create-vault window opens. Does nothing while the vault is locked.
     /// </summary>
     void ShowDeleteVault();
+
+    /// <summary>Shows the window that changes the Master Password (HK-53). Does nothing while the vault is locked.</summary>
+    void ShowChangePassword();
 }
