@@ -302,7 +302,7 @@ The detailed layout of each project will be documented once the code exists.
 - [x] Local audit: weak & reused passwords
 - [x] Auto-lock (inactivity, Windows lock, sleep)
 - [x] Password generator
-- [ ] Encrypted export / import
+- [x] Encrypted export / import
 
 **Sync mode**
 - [ ] Backend: registration, sign-in, storage of encrypted entries
@@ -440,13 +440,15 @@ Open **Settings…** from the tray menu (it works while the vault is locked too)
 ### Where your data is
 
 - The vault is a single file: `%LOCALAPPDATA%\Hashkeeper\vault.db`. Entries are encrypted inside it (see [Security model](#security-model) and [`docs/crypto.md`](docs/crypto.md)); the file is useless without the Master Password.
-- **Backup:** close Hashkeeper and copy `vault.db` somewhere safe. Encrypted export / import inside the app is planned.
+- **Backup – export:** Settings → **Export…** (vault unlocked) saves all entries to one `.hkexport` file, encrypted with an **export password** you choose there (at least 12 characters; it does not have to be your Master Password). Keep that password: without it the file cannot be opened. The format is described in [`docs/crypto.md`](docs/crypto.md) §10.1.
+- **Restore – import:** Settings → **Import…** adds the entries of an export file to the vault you have open, on this or another computer. Entries already there with exactly the same values are skipped, so importing the same file twice adds nothing.
+- Copying `vault.db` (with Hashkeeper closed) also works as a backup, but only together with the Master Password of that vault.
 - **Delete the vault:** while unlocked, choose **Delete vault…** in the tray menu and enter your Master Password to confirm. The vault file and all entries are deleted permanently and *Create vault* opens, so you can start over. Enter never confirms this window; you have to click **Delete vault**.
 - **Forgot the Master Password?** The vault cannot be opened or recovered. Exit Hashkeeper and delete `vault.db` to start over; all entries in it are lost.
 
 ### Not available yet
 
-Encrypted export / import (HK-52) and everything in [sync mode](#sync-mode-opt-in).
+Everything in [sync mode](#sync-mode-opt-in).
 
 ---
 

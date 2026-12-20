@@ -1,6 +1,7 @@
 using System.IO;
 using Hashkeeper.Tray.Services;
 using Hashkeeper.Tray.Services.AutoLock;
+using Hashkeeper.Tray.Services.ExportImport;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
 using Hashkeeper.Tray.Services.Hotkeys;
@@ -71,6 +72,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IVaultEntryService, VaultEntryService>();
         services.AddSingleton<IPasswordGenerator, PasswordGenerator>();
 
+        // Encrypted export and import (HK-52).
+        services.AddSingleton<IVaultBackupService, VaultBackupService>();
+        services.AddSingleton<IFileDialogService, WpfFileDialogService>();
+        services.AddSingleton<IBackupWindowService, WpfBackupWindowService>();
+
         // Quick Add and Vault Manager: one window each, closed when the vault locks (HK-48).
         services.AddSingleton<IEntryWindowService, WpfEntryWindowService>();
 
@@ -103,6 +109,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<VaultManagerViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddTransient<ChangePasswordViewModel>();
+        services.AddTransient<ExportViewModel>();
+        services.AddTransient<ImportViewModel>();
         services.AddTransient<DeleteVaultViewModel>();
 
         // Windows: the create and unlock windows are new each time; the search bar service keeps
@@ -114,6 +122,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<VaultManagerWindow>();
         services.AddTransient<SettingsWindow>();
         services.AddTransient<ChangePasswordWindow>();
+        services.AddTransient<ExportWindow>();
+        services.AddTransient<ImportWindow>();
         services.AddTransient<DeleteVaultWindow>();
 
         return services;

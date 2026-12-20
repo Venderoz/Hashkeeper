@@ -115,6 +115,14 @@
         <Button Content="Change Master Password…" HorizontalAlignment="Left" Command="{Binding ChangePasswordCommand}"
                 Style="{StaticResource SecondaryButtonStyle}" />
 
+        <!-- Backup (HK-52) -->
+        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Backup" />
+        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Export all entries to a file protected with a password you choose, or import entries from such a file." />
+        <StackPanel Orientation="Horizontal">
+            <Button Content="Export…" Command="{Binding ExportCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+            <Button Content="Import…" Command="{Binding ImportCommand}" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
+        </StackPanel>
+
         <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" Margin="0,16,0,0" />
 
         <StackPanel Style="{StaticResource DialogButtonsStyle}">

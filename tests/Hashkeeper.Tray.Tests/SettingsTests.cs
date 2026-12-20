@@ -16,6 +16,7 @@ public sealed class SettingsTests : IDisposable
     private readonly FakeStartupRegistration _startup = new();
     private readonly FakeVaultSession _session = FakeVaultSession.CreateUnlocked("correct horse battery");
     private readonly FakeVaultWindowService _vaultWindows = new();
+    private readonly FakeBackupWindowService _backupWindows = new();
 
     public void Dispose()
     {
@@ -208,7 +209,7 @@ public sealed class SettingsTests : IDisposable
     {
         var hotkeys = NewHotkeyService();
         hotkeys.Start();
-        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows);
+        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows, _backupWindows);
         var completed = false;
         viewModel.Completed += (_, _) => completed = true;
 
@@ -231,7 +232,7 @@ public sealed class SettingsTests : IDisposable
         hotkeys.Start();
         var taken = new HotkeyGesture(ModifierKeys.Control, Key.K);
         _hotkey.Taken.Add(taken);
-        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows);
+        var viewModel = new SettingsViewModel(_settings, hotkeys, _startup, _session, _vaultWindows, _backupWindows);
 
         viewModel.CaptureHotkey(ModifierKeys.Control, Key.K);
         viewModel.SaveCommand.Execute(null);
@@ -278,7 +279,23 @@ public sealed class SettingsTests : IDisposable
         Assert.False(NewViewModel().ChangePasswordCommand.CanExecute(null));
     }
 
+    [Fact]
+    public void ExportAndImport_OpenTheirWindows_OnlyWhileUnlocked()
+    {
+        var viewModel = NewViewModel();
+        viewModel.ExportCommand.Execute(null);
+        viewModel.ImportCommand.Execute(null);
+        Assert.Equal(1, _backupWindows.ExportCalls);
+        Assert.Equal(1, _backupWindows.ImportCalls);
+
+        _session.Lock();
+        var locked = NewViewModel();
+
+        Assert.False(locked.ExportCommand.CanExecute(null));
+        Assert.False(locked.ImportCommand.CanExecute(null));
+    }
+
     private SearchBarHotkeyService NewHotkeyService() => new(_hotkey, _searchBar, _settings);
 
-    private SettingsViewModel NewViewModel() => new(_settings, NewHotkeyService(), _startup, _session, _vaultWindows);
+    private SettingsViewModel NewViewModel() => new(_settings, NewHotkeyService(), _startup, _session, _vaultWindows, _backupWindows);
 }

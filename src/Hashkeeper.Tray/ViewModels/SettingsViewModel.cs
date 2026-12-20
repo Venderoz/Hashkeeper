@@ -3,6 +3,7 @@ using System.Security;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Hashkeeper.Tray.Services.ExportImport;
 using Hashkeeper.Tray.Services.Hotkeys;
 using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Startup;
@@ -24,6 +25,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IStartupRegistration _startup;
     private readonly IVaultSession _session;
     private readonly IVaultWindowService _vaultWindows;
+    private readonly IBackupWindowService _backupWindows;
     private HotkeyGesture _hotkey;
 
     public SettingsViewModel(
@@ -31,13 +33,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         SearchBarHotkeyService hotkeys,
         IStartupRegistration startup,
         IVaultSession session,
-        IVaultWindowService vaultWindows)
+        IVaultWindowService vaultWindows,
+        IBackupWindowService backupWindows)
     {
         _settings = settings;
         _hotkeys = hotkeys;
         _startup = startup;
         _session = session;
         _vaultWindows = vaultWindows;
+        _backupWindows = backupWindows;
 
         var current = settings.Current;
         _hotkey = current.Hotkey;
@@ -122,6 +126,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Opens the Change Master Password window (HK-53).</summary>
     [RelayCommand(CanExecute = nameof(IsVaultUnlocked))]
     private void ChangePassword() => _vaultWindows.ShowChangePassword();
+
+    /// <summary>Opens the export window (HK-52).</summary>
+    [RelayCommand(CanExecute = nameof(IsVaultUnlocked))]
+    private void Export() => _backupWindows.ShowExport();
+
+    /// <summary>Opens the import window (HK-52).</summary>
+    [RelayCommand(CanExecute = nameof(IsVaultUnlocked))]
+    private void Import() => _backupWindows.ShowImport();
 
     [RelayCommand]
     private void ResetHotkey()
