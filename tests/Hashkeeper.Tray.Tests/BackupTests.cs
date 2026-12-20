@@ -63,6 +63,7 @@ public sealed class BackupTests : IDisposable
         var text = File.ReadAllText(ExportPath);
         Assert.DoesNotContain("Netflix", text);
         Assert.DoesNotContain("pw-netflix-123", text);
+        Assert.DoesNotContain("\\u002B", text);
         var file = JsonNode.Parse(text)!;
         Assert.Equal("hashkeeper-export", (string?)file["format"]);
         Assert.Equal(1, (int?)file["version"]);

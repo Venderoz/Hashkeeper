@@ -423,7 +423,7 @@ Open it with **Open Vault Manager** in the tray menu, or with the pencil next to
 
 ### Settings
 
-Open **Settings…** from the tray menu (it works while the vault is locked too). Changes apply as soon as you click **Save**, without a restart, and are kept in `settings.json` next to the vault file.
+Open **Settings…** from the tray menu (it works while the vault is locked too), or click the **gear** in the Vault Manager or next to the search field. The window has three pages: **General** (the table below), **Vault** (Master Password, export and import) and **Cloud sync**. Changes apply as soon as you click **Save**, without a restart, and are kept in `settings.json` next to the vault file.
 
 | Setting | Choices | Default |
 |---|---|---|
