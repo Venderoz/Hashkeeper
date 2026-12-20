@@ -9,8 +9,8 @@
         d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
         Title="Hashkeeper – Settings"
         Icon="/Assets/hashkeeper.ico"
-        Width="540"
-        SizeToContent="Height"
+        Width="760"
+        Height="560"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource VaultWindowStyle}">
@@ -22,7 +22,7 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-            <Setter Property="Margin" Value="0,20,0,4" />
+            <Setter Property="Margin" Value="0,18,0,4" />
         </Style>
 
         <Style x:Key="SectionHintStyle" TargetType="TextBlock">
@@ -31,109 +31,176 @@
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
 
-        <Style x:Key="SectionDividerStyle" TargetType="Border">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="{StaticResource LineBrush}" />
-            <Setter Property="Margin" Value="0,20,0,0" />
+        <!-- Side navigation: radio buttons drawn as list items, the selected one with a cyan bar. -->
+        <Style x:Key="NavItemStyle" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="SettingsPages" />
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Frame" Background="Transparent" CornerRadius="6">
+                            <Grid>
+                                <Border x:Name="Bar" Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left"
+                                        Background="{StaticResource CyanBrush}" Visibility="Collapsed" />
+                                <StackPanel Orientation="Horizontal" Margin="14,0,10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                               FontSize="14" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                                <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <StackPanel Margin="28,24,28,28">
-        <TextBlock Style="{StaticResource HeadingStyle}" Text="Settings" Margin="0,0,0,0" />
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <!-- Search bar shortcut (HK-19, HK-51) -->
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Search bar shortcut" />
-        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Click the field and press the new combination. It needs Ctrl, Alt or Win." />
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Reset" Margin="8,0,0,0" Command="{Binding ResetHotkeyCommand}"
-                    Style="{StaticResource FieldButtonStyle}" ToolTip="Back to Ctrl+Shift+Space" />
-            <TextBox x:Name="HotkeyInput"
-                     IsReadOnly="True"
-                     IsReadOnlyCaretVisible="False"
-                     FontWeight="SemiBold"
-                     Cursor="Hand"
-                     AutomationProperties.Name="Search bar shortcut"
-                     Text="{Binding HotkeyText, Mode=OneWay}"
-                     PreviewKeyDown="OnHotkeyKeyDown"
-                     GotKeyboardFocus="OnHotkeyFocus"
-                     LostKeyboardFocus="OnHotkeyBlur" />
-        </DockPanel>
-        <TextBlock x:Name="HotkeyHint" Text="Press the new shortcut…" Foreground="{StaticResource CyanBrush}" Margin="0,6,0,0" Visibility="Collapsed" />
-        <TextBlock Text="{Binding HotkeyMessage}" Margin="0,6,0,0">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource ValidationStyle}">
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding HotkeyMessageIsError}" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
+        <!-- Navigation -->
+        <Border Grid.RowSpan="2" Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <StackPanel Margin="16,24,16,16">
+                <TextBlock Style="{StaticResource HeadingStyle}" Text="Settings" Margin="8,0,0,18" />
+                <RadioButton x:Name="NavGeneral" Content="General" Tag="&#xE713;" IsChecked="True" Style="{StaticResource NavItemStyle}"
+                             AutomationProperties.Name="General settings" />
+                <RadioButton x:Name="NavVault" Content="Vault" Tag="&#xE72E;" Style="{StaticResource NavItemStyle}"
+                             AutomationProperties.Name="Vault settings" />
+                <RadioButton x:Name="NavSync" Content="Cloud sync" Tag="&#xE753;" Style="{StaticResource NavItemStyle}"
+                             AutomationProperties.Name="Cloud sync settings" />
+            </StackPanel>
+        </Border>
 
-        <!-- Clipboard (HK-42) -->
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Clear copied passwords after" />
-        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Unless you copy something else first. Copies are always kept out of clipboard history." />
-        <WrapPanel>
-            <RadioButton GroupName="Clipboard" Content="10 s" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=10}" />
-            <RadioButton GroupName="Clipboard" Content="15 s" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=15}" />
-            <RadioButton GroupName="Clipboard" Content="30 s" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=30}" />
-            <RadioButton GroupName="Clipboard" Content="1 min" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=60}" />
-            <RadioButton GroupName="Clipboard" Content="2 min" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=120}" />
-        </WrapPanel>
+        <!-- Pages: one visible at a time; the content scrolls if a page ever grows taller than the window. -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="28,10,28,0">
+            <Grid>
+                <!-- General: shortcut, clipboard, auto-lock, startup (HK-51) -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=NavGeneral, Converter={StaticResource BooleanToVisibility}}">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Search bar shortcut" />
+                    <TextBlock Style="{StaticResource SectionHintStyle}" Text="Click the field and press the new combination. It needs Ctrl, Alt or Win." />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Reset" Margin="8,0,0,0" Command="{Binding ResetHotkeyCommand}"
+                                Style="{StaticResource FieldButtonStyle}" ToolTip="Back to Ctrl+Shift+Space" />
+                        <TextBox x:Name="HotkeyInput"
+                                 IsReadOnly="True"
+                                 IsReadOnlyCaretVisible="False"
+                                 FontWeight="SemiBold"
+                                 Cursor="Hand"
+                                 AutomationProperties.Name="Search bar shortcut"
+                                 Text="{Binding HotkeyText, Mode=OneWay}"
+                                 PreviewKeyDown="OnHotkeyKeyDown"
+                                 GotKeyboardFocus="OnHotkeyFocus"
+                                 LostKeyboardFocus="OnHotkeyBlur" />
+                    </DockPanel>
+                    <TextBlock x:Name="HotkeyHint" Text="Press the new shortcut…" Foreground="{StaticResource CyanBrush}" Margin="0,6,0,0" Visibility="Collapsed" />
+                    <TextBlock Text="{Binding HotkeyMessage}" Margin="0,6,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource ValidationStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HotkeyMessageIsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
 
-        <!-- Auto-lock (HK-49, HK-50) -->
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Lock the vault after inactivity" />
-        <TextBlock Style="{StaticResource SectionHintStyle}" Text="No keyboard or mouse input anywhere in Windows. Locking Windows or sleep always locks the vault." />
-        <WrapPanel>
-            <RadioButton GroupName="AutoLock" Content="1 min" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=1}" />
-            <RadioButton GroupName="AutoLock" Content="5 min" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=5}" />
-            <RadioButton GroupName="AutoLock" Content="15 min" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=15}" />
-            <RadioButton GroupName="AutoLock" Content="30 min" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=30}" />
-            <RadioButton GroupName="AutoLock" Content="1 h" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=60}" />
-            <RadioButton GroupName="AutoLock" Content="Never" Style="{StaticResource FilterChipStyle}"
-                         IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=0}" />
-        </WrapPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Clear copied passwords after" />
+                    <TextBlock Style="{StaticResource SectionHintStyle}" Text="Unless you copy something else first. Copies never show up in clipboard history." />
+                    <WrapPanel>
+                        <RadioButton GroupName="Clipboard" Content="10 s" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=10}" />
+                        <RadioButton GroupName="Clipboard" Content="15 s" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=15}" />
+                        <RadioButton GroupName="Clipboard" Content="30 s" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=30}" />
+                        <RadioButton GroupName="Clipboard" Content="1 min" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=60}" />
+                        <RadioButton GroupName="Clipboard" Content="2 min" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding ClipboardClearSeconds, Converter={StaticResource IntEquals}, ConverterParameter=120}" />
+                    </WrapPanel>
 
-        <!-- Start with Windows (HK-74) -->
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Startup" />
-        <CheckBox Content="Start with Windows (locked, in the tray)" IsChecked="{Binding StartWithWindows}" Margin="0,4,0,0" />
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Lock the vault after inactivity" />
+                    <TextBlock Style="{StaticResource SectionHintStyle}" Text="No keyboard or mouse input anywhere in Windows. Locking Windows or sleep always locks it." />
+                    <WrapPanel>
+                        <RadioButton GroupName="AutoLock" Content="1 min" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=1}" />
+                        <RadioButton GroupName="AutoLock" Content="5 min" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=5}" />
+                        <RadioButton GroupName="AutoLock" Content="15 min" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=15}" />
+                        <RadioButton GroupName="AutoLock" Content="30 min" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=30}" />
+                        <RadioButton GroupName="AutoLock" Content="1 h" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=60}" />
+                        <RadioButton GroupName="AutoLock" Content="Never" Style="{StaticResource FilterChipStyle}"
+                                     IsChecked="{Binding AutoLockMinutes, Converter={StaticResource IntEquals}, ConverterParameter=0}" />
+                    </WrapPanel>
 
-        <!-- Security (HK-53) -->
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Security" />
-        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Needs the vault unlocked." />
-        <Button Content="Change Master Password…" HorizontalAlignment="Left" Command="{Binding ChangePasswordCommand}"
-                Style="{StaticResource SecondaryButtonStyle}" />
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Startup" />
+                    <CheckBox Content="Start with Windows (locked, in the tray)" IsChecked="{Binding StartWithWindows}" Margin="0,4,0,16" />
+                </StackPanel>
 
-        <!-- Backup (HK-52) -->
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Backup" />
-        <TextBlock Style="{StaticResource SectionHintStyle}" Text="Export all entries to a file protected with a password you choose, or import entries from such a file." />
-        <StackPanel Orientation="Horizontal">
-            <Button Content="Export…" Command="{Binding ExportCommand}" Style="{StaticResource SecondaryButtonStyle}" />
-            <Button Content="Import…" Command="{Binding ImportCommand}" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
-        </StackPanel>
+                <!-- Vault: Master Password (HK-53), export and import (HK-52) -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=NavVault, Converter={StaticResource BooleanToVisibility}}">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Master Password" />
+                    <TextBlock Style="{StaticResource SectionHintStyle}" Text="Your entries stay as they are; only the key that opens the vault gets the new password. Needs the vault unlocked." />
+                    <Button Content="Change Master Password…" HorizontalAlignment="Left" Command="{Binding ChangePasswordCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}" />
 
-        <!-- Cloud sync (sync mode, opt-in); the button works once the sync service is implemented. -->
-        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Cloud sync" />
-        <TextBlock Style="{StaticResource SectionHintStyle}" Text="{Binding SyncStatus}" />
-        <Button Content="Sync now" HorizontalAlignment="Left" Command="{Binding SyncNowCommand}" Style="{StaticResource SecondaryButtonStyle}" />
-        <TextBlock Style="{StaticResource HintStyle}" Text="{Binding SyncMessage}" Foreground="{StaticResource GoldBrush}" Margin="0,8,0,0" />
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Backup" Margin="0,28,0,4" />
+                    <TextBlock Style="{StaticResource SectionHintStyle}" Text="Export saves all entries to one file, encrypted with an export password you choose. Import adds the entries of such a file to this vault, on this or another computer." />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Export…" Command="{Binding ExportCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                        <Button Content="Import…" Command="{Binding ImportCommand}" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
+                    </StackPanel>
+                </StackPanel>
 
-        <TextBlock Style="{StaticResource ErrorStyle}" Text="{Binding ErrorMessage}" Margin="0,16,0,0" />
+                <!-- Cloud sync: the button works once the sync service is implemented. -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=NavSync, Converter={StaticResource BooleanToVisibility}}">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Cloud sync" />
+                    <TextBlock Style="{StaticResource SectionHintStyle}" Text="{Binding SyncStatus}" />
+                    <Button Content="Sync now" HorizontalAlignment="Left" Command="{Binding SyncNowCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                    <TextBlock Style="{StaticResource HintStyle}" Text="{Binding SyncMessage}" Foreground="{StaticResource GoldBrush}" Margin="0,10,0,0" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
 
-        <StackPanel Style="{StaticResource DialogButtonsStyle}">
-            <Button Content="Save" Command="{Binding SaveCommand}" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}" />
-            <Button Content="Cancel" IsCancel="True" Click="OnCancel" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
-        </StackPanel>
-    </StackPanel>
+        <!-- Bottom bar: always visible, whatever page is open -->
+        <Border Grid.Row="1" Grid.Column="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="28,14,28,18">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Save" Command="{Binding SaveCommand}" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}" />
+                    <Button Content="Cancel" IsCancel="True" Click="OnCancel" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
+                </StackPanel>
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" />
+            </DockPanel>
+        </Border>
+    </Grid>
 </Window>

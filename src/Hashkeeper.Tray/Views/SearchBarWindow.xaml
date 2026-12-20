@@ -45,6 +45,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="&#xE721;"
                            FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
@@ -62,6 +63,15 @@
                          MinHeight="40"
                          Background="Transparent"
                          BorderThickness="0" />
+                <Button Grid.Column="2"
+                        Content="&#xE713;"
+                        Focusable="False"
+                        VerticalAlignment="Center"
+                        Margin="8,0,0,0"
+                        Command="{Binding OpenSettingsCommand}"
+                        Style="{StaticResource IconButtonStyle}"
+                        ToolTip="Settings"
+                        AutomationProperties.Name="Settings" />
             </Grid>
 
             <Border Height="1" Margin="0,12,0,0" Background="{StaticResource LineBrush}" />

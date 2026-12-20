@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Hashkeeper.Tray.Models;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
+using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Search;
 using System.Runtime.InteropServices;
 
@@ -17,7 +18,7 @@ namespace Hashkeeper.Tray.ViewModels;
 /// Keyboard (HK-40, HK-41): the arrow keys move <see cref="SelectedEntry"/>, Enter copies its password,
 /// Ctrl+Enter its login, and the bar closes after a successful copy (<see cref="CloseRequested"/>).
 /// </remarks>
-public sealed class SearchBarViewModel : ObservableObject, IDisposable
+public sealed partial class SearchBarViewModel : ObservableObject, IDisposable
 {
     private readonly ISearchBarVaultService _vaultService;
     private readonly IClipboardService _clipboardService;
@@ -36,11 +37,15 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
     private string? _errorMessage;
     private SearchBarEntry? _selectedEntry;
 
+    private readonly ISettingsWindowService? _settingsWindow;
+
     public SearchBarViewModel(
         ISearchBarVaultService vaultService,
         IClipboardService clipboardService,
-        IEntryWindowService entryWindows)
+        IEntryWindowService entryWindows,
+        ISettingsWindowService? settingsWindow = null)
     {
+        _settingsWindow = settingsWindow;
         _vaultService = vaultService ?? throw new ArgumentNullException(nameof(vaultService));
         _clipboardService = clipboardService ?? throw new ArgumentNullException(nameof(clipboardService));
         _entryWindows = entryWindows ?? throw new ArgumentNullException(nameof(entryWindows));
@@ -347,5 +352,13 @@ public sealed class SearchBarViewModel : ObservableObject, IDisposable
         ErrorMessage = null;
 
         // The active search task disposes its own CancellationTokenSource in its finally block.
+    }
+
+    /// <summary>The gear next to the search field: hides the bar and opens Settings (HK-51).</summary>
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+        _settingsWindow?.Show();
     }
 }

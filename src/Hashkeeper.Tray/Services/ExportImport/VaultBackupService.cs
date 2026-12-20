@@ -1,5 +1,6 @@
 using System.IO;
 using System.Security.Cryptography;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Hashkeeper.Crypto;
@@ -44,6 +45,13 @@ public sealed class VaultBackupService(IVaultEntryService entries, TimeProvider 
     internal const string FormatName = "hashkeeper-export";
     internal const int FormatVersion = 1;
     internal const string KdfName = "argon2id";
+
+    // Base64 keeps its '+' instead of "\u002B"; the file is never embedded in HTML.
+    private static readonly JsonSerializerOptions FileJsonOptions = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     public int Export(string filePath, string exportPassword)
     {
@@ -104,7 +112,7 @@ public sealed class VaultBackupService(IVaultEntryService entries, TimeProvider 
         // Write next to the target first, so a failed write never leaves half a file behind.
         var fullPath = Path.GetFullPath(filePath);
         var temporary = fullPath + ".tmp";
-        File.WriteAllText(temporary, file.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(temporary, file.ToJsonString(FileJsonOptions));
         File.Move(temporary, fullPath, overwrite: true);
         return all.Count;
     }

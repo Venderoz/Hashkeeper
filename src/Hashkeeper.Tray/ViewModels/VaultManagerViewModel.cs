@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Hashkeeper.Tray.Services.Clipboard;
 using Hashkeeper.Tray.Services.Entries;
+using Hashkeeper.Tray.Services.Settings;
 using Hashkeeper.Tray.Services.Passwords;
 using Microsoft.Data.Sqlite;
 
@@ -37,12 +38,16 @@ public sealed partial class VaultManagerViewModel : ObservableObject, IDisposabl
     private VaultEntry? _loaded;
     private Guid? _selectAfterLoad;
 
+    private readonly ISettingsWindowService? _settingsWindow;
+
     public VaultManagerViewModel(
         IVaultEntryService entries,
         IClipboardService clipboard,
         IPasswordGenerator generator,
-        IEntryWindowService windows)
+        IEntryWindowService windows,
+        ISettingsWindowService? settingsWindow = null)
     {
+        _settingsWindow = settingsWindow;
         _entries = entries;
         _clipboard = clipboard;
         _generator = generator;
@@ -331,4 +336,8 @@ public sealed partial class VaultManagerViewModel : ObservableObject, IDisposabl
             ErrorMessage = "The clipboard is in use by another app. Try again.";
         }
     }
+
+    /// <summary>The gear in the top bar: opens Settings (HK-51).</summary>
+    [RelayCommand]
+    private void OpenSettings() => _settingsWindow?.Show();
 }
