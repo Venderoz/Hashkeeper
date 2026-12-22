@@ -457,6 +457,7 @@ Everything in [sync mode](#sync-mode-opt-in).
 
 - **Tests:** `dotnet test Hashkeeper.slnx` runs the crypto, Tray and API tests; CI runs them on every pull request.
 - **Crypto test vectors:** `node tests/crypto-vectors/generate.mjs` regenerates `tests/crypto-vectors/crypto-vectors.json` from an implementation independent of the app (see `docs/crypto.md` §13).
+- **Backend API:** `dotnet run --project src/Hashkeeper.Api`, then open `http://localhost:5099/scalar` for the API docs (Development only) or `/health` to check that it runs.
 - **Local database for the Backend API:** `cp .env.example .env`, then `docker compose up -d`.
 - **Conventions:** see [`CONTRIBUTING.md`](CONTRIBUTING.md) (branch names, commit messages, pull requests).
 
